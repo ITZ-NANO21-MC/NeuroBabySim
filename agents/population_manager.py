@@ -47,13 +47,35 @@ class AgentPopulationManager:
         self.social_tick_interval = 1  # Procesar encuentros sociales cada tick
 
     def initialize_population(self):
-        """Crea la poblacion inicial basada en la configuracion."""
+        """Crea la poblacion inicial con agentes agrupados para favorecer interaccion social."""
+        # Punto central de spawn (centro del mundo con variacion)
+        center_x = self.world.width // 2
+        center_y = self.world.height // 2
+        cluster_radius = 150  # Radio maximo de dispersion del grupo
+
         for role, count in self.config.items():
             for i in range(count):
                 agent = self._create_agent_by_role(role, index=i)
-                agent.x, agent.y = self._get_random_spawn_point()
+                agent.x, agent.y = self._get_clustered_spawn_point(
+                    center_x, center_y, cluster_radius
+                )
                 self.agents.append(agent)
                 print(f"[Population] Created {role}: {agent.name} at ({agent.x}, {agent.y})")
+
+    def _get_clustered_spawn_point(self, center_x: int, center_y: int,
+                                     radius: int) -> Tuple[int, int]:
+        """Spawn point agrupado alrededor de un centro."""
+        import math
+        angle = random.uniform(0, 2 * math.pi)
+        dist = random.uniform(0, radius)
+        x = int(center_x + dist * math.cos(angle))
+        y = int(center_y + dist * math.sin(angle))
+
+        # Clamp dentro del mundo
+        margin = 50
+        x = max(margin, min(self.world.width - margin, x))
+        y = max(margin, min(self.world.height - margin, y))
+        return (x, y)
 
     def _create_agent_by_role(self, role: str, index: int = 0) -> Any:
         """Factory method para crear un agente de un rol dado."""

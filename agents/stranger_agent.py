@@ -154,8 +154,9 @@ class StrangerAgent(BaseAgent):
 
     def update_internal_state(self):
         """Actualiza estado interno simplificado."""
-        self.energy = max(0, self.energy - Config.AGENT_METABOLISM)
-        self.hunger = min(100, self.hunger + Config.AGENT_HUNGER_RATE)
+        # Metabolismo reducido para que sobrevivan mas tiempo
+        self.energy = max(0, self.energy - Config.AGENT_METABOLISM * 0.6)
+        self.hunger = min(100, self.hunger + Config.AGENT_HUNGER_RATE * 0.6)
 
         if self.energy <= 0:
             from core.constants import AgentState

@@ -68,7 +68,7 @@ class TeachingBehavior:
         self.caregiver.teaching_mode = True
         self.caregiver.target_baby = baby_agent
 
-    def get_next_action(self, world_objects) -> Optional[str]:
+    def get_next_action(self, world_objects=None) -> Optional[str]:
         """Obtiene la siguiente accion de la demostracion."""
         if not self.teaching_active:
             return None
@@ -157,7 +157,7 @@ class CaregiverAgent(BaseAgent):
         }
 
     def choose_action(self, perception: Dict) -> str:
-        """Elige accion basada en estado y proximidad del bebe."""
+        """Elige accion: busca activamente al baby, luego ensena."""
         nearby_agents = perception.get('nearby_agents', [])
         nearby_objects = perception.get('nearby_objects', [])
 
@@ -173,7 +173,6 @@ class CaregiverAgent(BaseAgent):
             demo_type = self.teaching_behavior.should_teach(baby_agent)
             if demo_type:
                 self.teaching_behavior.start_demonstration(demo_type, baby_agent)
-                # Obtener primera accion de la demostracion
                 demo_action = self.teaching_behavior.get_next_action()
                 if demo_action:
                     return demo_action
@@ -184,18 +183,61 @@ class CaregiverAgent(BaseAgent):
             if demo_action:
                 return demo_action
 
+        # Si NO hay bebe cerca -> buscarlo activamente
+        if not babies:
+            all_babies = [a for a in perception.get('nearby_agents', [])
+                          if a['role'] == 'baby']
+            if all_babies:
+                # Baby esta en perception pero fuera de rango inmediato
+                # (deberia estar en perception si esta dentro de 200px)
+                pass
+            else:
+                # Intentar buscar en agentes mas lejanos
+                # (perception solo incluye hasta 200px, pero podemos movernos en esa direccion)
+                return self._seek_baby(nearby_agents)
+
         # Comportamiento autonomo: explorar, descansar
-        if random.random() < 0.3:
+        if random.random() < 0.15:
             return 'rest'
 
         # Movimiento aleatorio con tendencia a explorar
+        return random.choice(['move_up', 'move_down', 'move_left', 'move_right', 'explore'])
+
+    def _seek_baby(self, nearby_agents: List) -> str:
+        """Genera accion de busqueda del baby mas cercano."""
+        babies = [a for a in nearby_agents if a['role'] == 'baby']
+        if babies:
+            nearest = min(babies, key=lambda a: a['distance'])
+            agent_ref = nearest['agent']
+            dx = agent_ref.x - self.x
+            dy = agent_ref.y - self.y
+            dist = np.sqrt(dx ** 2 + dy ** 2)
+            if dist > 0:
+                step = Config.AGENT_SPEED * self.profile.speed_multiplier
+                nx, ny = dx / dist * step, dy / dist * step
+                return f'seek_baby_{nx:.0f}_{ny:.0f}'
+
+        # Sin baby visible: movimiento exploratorio con tendencia centrada
         return random.choice(['move_up', 'move_down', 'move_left', 'move_right', 'explore'])
 
     def execute_action(self, action: str, world) -> Tuple[bool, str, float]:
         """Ejecuta la accion elegida."""
         reward = 0.0
 
-        if action.startswith('move_'):
+        if action.startswith('seek_baby_'):
+            parts = action.split('_')
+            try:
+                dx = float(parts[2])
+                dy = float(parts[3])
+                success = self.move(dx, dy, world)
+                msg = "Caregiver seeking baby" if success else "Blocked seeking baby"
+                reward = 0.1 if success else -0.02
+            except (ValueError, IndexError):
+                success = False
+                msg = "Invalid seek_baby action"
+                reward = -0.05
+
+        elif action.startswith('move_'):
             dx, dy = {
                 'move_up': (0, -Config.AGENT_SPEED),
                 'move_down': (0, Config.AGENT_SPEED),

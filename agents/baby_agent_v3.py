@@ -219,6 +219,9 @@ class BabyAgentV3(BabyAgentV2):
         self.previous_energy = self.energy
         self._last_action_msg = msg
 
+        # Actualizar estado interno (incrementa age, metabolismo, etc.)
+        self.update_internal_state()
+
         return success, msg, reward
 
     def _approach_role(self, target_role: str, world) -> Tuple[bool, str]:

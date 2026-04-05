@@ -30,6 +30,12 @@ class ImitationLearner:
             'baby': 0.5,
         }
 
+        # Action space valido para imitacion (acciones que el baby puede ejecutar)
+        self.valid_imitation_actions = {
+            'move_up', 'move_down', 'move_left', 'move_right',
+            'eat', 'drink', 'rest', 'explore',
+        }
+
         # Consistencia por acción: cuántas veces se observó la acción en estado similar
         self.action_consistency: Dict[str, int] = defaultdict(int)
         self.action_success_count: Dict[str, int] = defaultdict(int)
@@ -43,12 +49,18 @@ class ImitationLearner:
                         state_context: Optional[Dict] = None):
         """Registra una observación de otro agente.
 
+        Solo registra acciones que estan en el action space valido.
+
         Args:
             model_role: Rol del agente observado ('caregiver', 'peer', etc.)
             action: Acción que realizó el modelo
             reward: Recompensa que obtuvo el modelo
             state_context: Contexto del estado (opcional)
         """
+        # Filtrar acciones que no son imitables
+        if action not in self.valid_imitation_actions:
+            return
+
         observation = {
             'model_role': model_role,
             'action': action,

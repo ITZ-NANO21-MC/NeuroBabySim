@@ -93,13 +93,13 @@ class StrangerAgent(BaseAgent):
     def execute_action(self, action: str, world) -> Tuple[bool, str, float]:
         """Ejecuta la accion elegida."""
         reward = 0.0
+        action_taken = action
 
         if action.startswith('move_away_'):
             parts = action.split('_')
             try:
                 dx = float(parts[2])
                 dy = float(parts[3])
-                # Anadir ruido de accion
                 dx += random.uniform(-self.profile.action_noise * 10,
                                       self.profile.action_noise * 10)
                 dy += random.uniform(-self.profile.action_noise * 10,
@@ -107,10 +107,12 @@ class StrangerAgent(BaseAgent):
                 success = self.move(dx, dy, world)
                 msg = "Stranger avoiding" if success else "Blocked avoiding"
                 reward = 0.02 if success else -0.05
+                action_taken = 'move_up'
             except (ValueError, IndexError):
                 success = False
                 msg = "Invalid move_away action"
                 reward = -0.05
+                action_taken = 'explore'
 
         elif action.startswith('move_'):
             dx, dy = {
@@ -119,7 +121,6 @@ class StrangerAgent(BaseAgent):
                 'move_left': (-Config.AGENT_SPEED, 0),
                 'move_right': (Config.AGENT_SPEED, 0),
             }.get(action, (0, 0))
-            # Anadir ruido
             dx += random.uniform(-self.profile.action_noise * 10,
                                   self.profile.action_noise * 10)
             dy += random.uniform(-self.profile.action_noise * 10,
@@ -128,10 +129,12 @@ class StrangerAgent(BaseAgent):
             direction = action.split('_')[1]
             msg = f"Stranger moving {direction}" if success else f"Blocked {direction}"
             reward = -0.01 if success else -0.05
+            action_taken = action if action in ('move_up', 'move_down', 'move_left', 'move_right') else 'move_up'
 
         elif action == 'eat':
             success, msg = self.eat(world)
             reward = 1.0 if success else -0.05
+            action_taken = 'eat'
 
         elif action == 'explore':
             dx = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
@@ -139,15 +142,19 @@ class StrangerAgent(BaseAgent):
             success = self.move(dx, dy, world)
             msg = f"Stranger exploring ({dx:.1f}, {dy:.1f})"
             reward = 0.02
+            action_taken = 'explore'
 
         else:
             success = False
             msg = f"Unknown stranger action: {action}"
             reward = -0.05
+            action_taken = 'explore'
 
         # Actualizar emoción basada en recompensa
         self.emotional_machine.update(reward)
 
+        # Guardar accion real para observacion social
+        self._last_action = action_taken
         self._last_action_msg = msg
         self.update_internal_state()
         return success, msg, reward

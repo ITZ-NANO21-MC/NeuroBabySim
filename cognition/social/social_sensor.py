@@ -58,8 +58,11 @@ class SocialSensor:
             distance = np.sqrt((px - ax) ** 2 + (py - ay) ** 2)
 
             if distance <= self.detection_radius:
-                # Extraer informacion disponible
-                last_action = getattr(agent, '_last_action_msg', 'unknown')
+                # Extraer accion real (almacenada como _last_action)
+                # Fallback a _last_action_msg si _last_action no existe
+                last_action = getattr(agent, '_last_action', None)
+                if last_action is None:
+                    last_action = getattr(agent, '_last_action_msg', 'unknown')
                 emotion = {}
                 if hasattr(agent, 'emotional_state'):
                     emotion = {

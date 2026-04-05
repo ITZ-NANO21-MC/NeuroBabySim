@@ -93,6 +93,7 @@ class PeerAgent(BaseAgent):
     def execute_action(self, action: str, world) -> Tuple[bool, str, float]:
         """Ejecuta la accion elegida."""
         reward = 0.0
+        action_taken = action  # Default: la accion es el nombre real
 
         if action.startswith('move_toward_'):
             parts = action.split('_')
@@ -102,10 +103,12 @@ class PeerAgent(BaseAgent):
                 success = self.move(dx, dy, world)
                 msg = f"Peer approaching agent" if success else "Blocked"
                 reward = 0.05 if success else -0.05
+                action_taken = 'move_up'  # Accion base imitable
             except (ValueError, IndexError):
                 success = False
                 msg = "Invalid move_toward action"
                 reward = -0.05
+                action_taken = 'explore'
 
         elif action.startswith('move_'):
             dx, dy = {
@@ -118,10 +121,12 @@ class PeerAgent(BaseAgent):
             direction = action.split('_')[1]
             msg = f"Peer moving {direction}" if success else f"Blocked {direction}"
             reward = -0.01 if success else -0.05
+            action_taken = action if action in ('move_up', 'move_down', 'move_left', 'move_right') else 'move_up'
 
         elif action == 'eat':
             success, msg = self.eat(world)
             reward = 1.0 if success else -0.05
+            action_taken = 'eat'
 
         elif action == 'explore':
             dx = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
@@ -129,19 +134,24 @@ class PeerAgent(BaseAgent):
             success = self.move(dx, dy, world)
             msg = f"Peer exploring ({dx:.1f}, {dy:.1f})"
             reward = 0.02
+            action_taken = 'explore'
 
         elif action == 'rest':
             success, msg = self.rest(world)
             reward = 0.15
+            action_taken = 'rest'
 
         else:
             success = False
             msg = f"Unknown peer action: {action}"
             reward = -0.05
+            action_taken = 'explore'
 
         # Actualizar emoción basada en recompensa
         self.emotional_machine.update(reward)
 
+        # Guardar accion real para observacion social
+        self._last_action = action_taken
         self._last_action_msg = msg
         self.update_internal_state()
         return success, msg, reward

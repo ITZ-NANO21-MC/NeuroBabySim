@@ -218,6 +218,8 @@ class BabyAgentV3(BabyAgentV2):
         self.previous_hunger = self.hunger
         self.previous_energy = self.energy
         self._last_action_msg = msg
+        # Guardar accion real para observacion social
+        self._last_action = action
 
         # Actualizar estado interno (incrementa age, metabolismo, etc.)
         self.update_internal_state()

@@ -236,6 +236,7 @@ class CaregiverAgent(BaseAgent):
                 success = False
                 msg = "Invalid seek_baby action"
                 reward = -0.05
+            action_taken = 'move_up'  # Accion base que el baby puede imitar
 
         elif action.startswith('move_'):
             dx, dy = {
@@ -248,6 +249,7 @@ class CaregiverAgent(BaseAgent):
                                 dy * self.profile.speed_multiplier, world)
             msg = f"Caregiver {action.split('_')[1]}" if success else f"Blocked {action}"
             reward = -0.01 if success else -0.05
+            action_taken = action if action in ('move_up', 'move_down', 'move_left', 'move_right') else 'move_up'
 
         elif action == 'explore':
             dx = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
@@ -256,13 +258,14 @@ class CaregiverAgent(BaseAgent):
                                 dy * self.profile.speed_multiplier, world)
             msg = f"Caregiver exploring ({dx:.1f}, {dy:.1f})"
             reward = 0.05
+            action_taken = 'explore'
 
         elif action == 'rest':
             success, msg = self.rest(world)
             reward = 0.2
+            action_taken = 'rest'
 
         elif action in ('teach_eat', 'approach_food'):
-            # Moverse hacia la comida mas cercana y comer para demostrar
             nearby = world.get_nearby_objects(self.get_position(), 100)
             food_objs = [o for o in nearby if o.properties.get('edible', False)]
             if food_objs:
@@ -275,17 +278,19 @@ class CaregiverAgent(BaseAgent):
                     if action == 'approach_food':
                         self.teaching_behavior.step_completed()
                     reward = 1.0
+                    action_taken = 'eat'
                 else:
-                    # Moverse hacia la comida
                     step = min(Config.AGENT_SPEED * self.profile.speed_multiplier, dist)
                     nx, ny = dx / dist * step, dy / dist * step
                     success = self.move(nx, ny, world)
                     msg = f"Caregiver approaching food to teach"
                     reward = 0.1
+                    action_taken = 'move_up'
             else:
                 success = False
                 msg = "No food nearby to demonstrate"
                 reward = -0.05
+                action_taken = 'explore'
 
         elif action == 'approach_water':
             nearby = world.get_nearby_objects(self.get_position(), 100)
@@ -299,16 +304,19 @@ class CaregiverAgent(BaseAgent):
                     success, msg = self.drink(world)
                     self.teaching_behavior.step_completed()
                     reward = 1.0
+                    action_taken = 'drink'
                 else:
                     step = min(Config.AGENT_SPEED * self.profile.speed_multiplier, dist)
                     nx, ny = dx / dist * step, dy / dist * step
                     success = self.move(nx, ny, world)
                     msg = "Caregiver approaching water to teach"
                     reward = 0.1
+                    action_taken = 'move_up'
             else:
                 success = False
                 msg = "No water nearby to demonstrate"
                 reward = -0.05
+                action_taken = 'explore'
 
         elif action == 'approach_bed':
             nearby = world.get_nearby_objects(self.get_position(), 100)
@@ -322,16 +330,19 @@ class CaregiverAgent(BaseAgent):
                     success, msg = self.rest(world)
                     self.teaching_behavior.step_completed()
                     reward = 1.0
+                    action_taken = 'rest'
                 else:
                     step = min(Config.AGENT_SPEED * self.profile.speed_multiplier, dist)
                     nx, ny = dx / dist * step, dy / dist * step
                     success = self.move(nx, ny, world)
                     msg = "Caregiver approaching bed to teach rest"
                     reward = 0.1
+                    action_taken = 'move_up'
             else:
                 success = False
                 msg = "No bed nearby to demonstrate"
                 reward = -0.05
+                action_taken = 'explore'
 
         elif action == 'move_away_fire':
             nearby = world.get_nearby_objects(self.get_position(), 100)
@@ -347,14 +358,20 @@ class CaregiverAgent(BaseAgent):
                 msg = "Caregiver moving away from fire"
                 self.teaching_behavior.step_completed()
                 reward = 0.5
+                action_taken = 'move_up'
             else:
                 success = False
                 msg = "No fire nearby to avoid"
                 reward = -0.05
+                action_taken = 'explore'
         else:
             success = False
             msg = f"Unknown caregiver action: {action}"
             reward = -0.05
+            action_taken = 'explore'
+
+        # Guardar accion real para observacion social
+        self._last_action = action_taken
 
         # Actualizar emoción basada en recompensa
         self.emotional_machine.update(reward)

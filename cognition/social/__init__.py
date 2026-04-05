@@ -4,3 +4,10 @@
 from cognition.social.social_sensor import SocialSensor, SocialPerception
 from cognition.social.imitation_learner import ImitationLearner
 from cognition.social.social_learning_logger import SocialLearningLogger
+from cognition.social.emotional_engine import (
+    EmotionalStateMachine,
+    EmotionalState,
+    EmotionType,
+    EmotionalExpressionSystem,
+    EmotionalContagion,
+)

@@ -236,10 +236,22 @@ class NeuroBabySimulatorV3:
                         agent.consolidate_memories()
                     self.stats['memory_consolidations'] += 1
 
+        # Contagio emocional entre agentes (cada 5 ticks)
+        if self.tick_count % 5 == 0:
+            self._apply_emotional_contagion(alive_agents)
+
         # Contar encuentros sociales para estadisticas
         if self.tick_count % 10 == 0:
             encounters = self.population_manager.get_social_encounters(radius=150)
             self.stats['social_encounters'] = len(encounters)
+
+    def _apply_emotional_contagion(self, alive_agents):
+        """Aplica contagio emocional entre agentes cercanos."""
+        for agent in alive_agents:
+            if not hasattr(agent, 'apply_emotional_contagion'):
+                continue
+            others = [a for a in alive_agents if a is not agent]
+            agent.apply_emotional_contagion(others)
 
     def _handle_event_result(self, result):
         """Procesa el resultado de los eventos."""

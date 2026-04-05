@@ -126,15 +126,25 @@ class SimulationView:
             self._draw_agent_shape(agent, color, shape)
 
     def _draw_agent_shape(self, agent, color, shape):
-        """Dibuja un agente con forma y color especificos."""
+        """Dibuja un agente con forma y color especificos, con overlay de emoción."""
         x, y = int(agent.x), int(agent.y)
         size = agent.size
 
+        # Obtener color de emoción si existe
+        emotion_color = None
+        if hasattr(agent, 'get_emotion_display_info'):
+            emotion_info = agent.get_emotion_display_info()
+            if emotion_info.get('color'):
+                emotion_color = emotion_info['color']
+
+        # Usar color de emoción si existe, sino usar color de rol
+        draw_color = emotion_color if emotion_color else color
+
         if shape == 'circle':
-            pygame.draw.circle(self.world_surface, color,
+            pygame.draw.circle(self.world_surface, draw_color,
                                (x + size // 2, y + size // 2), size // 2)
         elif shape == 'square':
-            pygame.draw.rect(self.world_surface, color,
+            pygame.draw.rect(self.world_surface, draw_color,
                              pygame.Rect(x, y, size, size), border_radius=3)
         elif shape == 'triangle':
             points = [
@@ -142,7 +152,7 @@ class SimulationView:
                 (x, y + size),
                 (x + size, y + size),
             ]
-            pygame.draw.polygon(self.world_surface, color, points)
+            pygame.draw.polygon(self.world_surface, draw_color, points)
         elif shape == 'diamond':
             points = [
                 (x + size // 2, y),
@@ -150,7 +160,7 @@ class SimulationView:
                 (x + size // 2, y + size),
                 (x, y + size // 2),
             ]
-            pygame.draw.polygon(self.world_surface, color, points)
+            pygame.draw.polygon(self.world_surface, draw_color, points)
 
         # Indicador de estado (ojos o punto central)
         state_color = self._get_state_indicator_color(agent)
@@ -161,9 +171,19 @@ class SimulationView:
             pygame.draw.circle(self.world_surface, state_color,
                                (x + size // 2, y + size // 2), size // 5)
 
+        # Icono de emoción sobre el agente
+        if hasattr(agent, 'get_emotion_display_info'):
+            emotion_info = agent.get_emotion_display_info()
+            icon = emotion_info.get('icon', '')
+            if icon and emotion_info.get('intensity', 0) > 0.2:
+                # Dibujar icono de emoción encima del agente
+                icon_surface = self.fonts['small'].render(icon, True, (255, 255, 255))
+                self.world_surface.blit(icon_surface, (x - 3, y - 18))
+
         # Etiqueta de rol debajo del agente (debug)
         if self.show_debug:
-            label = self.fonts['small'].render(role[:3], True, (255, 255, 255))
+            agent_role = getattr(agent, 'role', 'unk')
+            label = self.fonts['small'].render(agent_role[:3], True, (255, 255, 255))
             self.world_surface.blit(label, (x - 5, y + size + 2))
 
     def _get_state_indicator_color(self, agent):

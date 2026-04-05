@@ -9,6 +9,7 @@ from core.config import Config
 from core.constants import ObjectType
 from agents.base_agent import BaseAgent
 from agents.role_profiles import RoleProfile
+from cognition.social.emotional_engine import EmotionalStateMachine, EmotionalExpressionSystem
 
 
 class TeachingBehavior:
@@ -112,6 +113,10 @@ class CaregiverAgent(BaseAgent):
 
         # Sistema de ensenanza
         self.teaching_behavior = TeachingBehavior(self)
+
+        # Sistema emocional
+        self.emotional_machine = EmotionalStateMachine()
+        self.emotional_expression = EmotionalExpressionSystem()
 
     def perceive(self, world_objects: List, other_agents: List) -> Dict:
         """Percepcion simplificada del mundo y agentes cercanos."""
@@ -308,6 +313,9 @@ class CaregiverAgent(BaseAgent):
             success = False
             msg = f"Unknown caregiver action: {action}"
             reward = -0.05
+
+        # Actualizar emoción basada en recompensa
+        self.emotional_machine.update(reward)
 
         self._last_action_msg = msg
         self.update_internal_state()

@@ -13,6 +13,11 @@ from agents.role_profiles import RoleProfile
 from cognition.social.social_sensor import SocialSensor, SocialPerception
 from cognition.social.imitation_learner import ImitationLearner
 from cognition.social.social_learning_logger import SocialLearningLogger
+from cognition.social.emotional_engine import (
+    EmotionalStateMachine,
+    EmotionalExpressionSystem,
+    EmotionalContagion,
+)
 
 
 class BabyAgentV3(BabyAgentV2):
@@ -38,6 +43,11 @@ class BabyAgentV3(BabyAgentV2):
 
         # Social learning logger
         self.social_logger = SocialLearningLogger()
+
+        # Sistema emocional
+        self.emotional_machine = EmotionalStateMachine()
+        self.emotional_expression = EmotionalExpressionSystem()
+        self.emotional_contagion = EmotionalContagion(max_distance=150.0)
 
     def perceive(self, world_objects: List, other_agents: Optional[List] = None) -> Dict:
         """Percepcion extendida con sensores sociales."""
@@ -131,6 +141,10 @@ class BabyAgentV3(BabyAgentV2):
         # Calcular recompensa
         reward = self._calculate_reward(action, success, msg)
 
+        # Actualizar estado emocional basado en recompensa y contexto
+        emotion_context = self._build_emotion_context()
+        self.emotional_machine.update(reward, emotion_context)
+
         # Aplicar bonus social si la acción fue aprendida por imitación
         social_bonus = 0.0
         if self.observed_actions:
@@ -151,9 +165,10 @@ class BabyAgentV3(BabyAgentV2):
             if action in self.q_learning.action_space:
                 action_idx = self.q_learning.action_space.index(action)
 
-                # Aplicar bonus social al Q-learning
+                # Aplicar bonus social y bias emocional al Q-learning
                 q_bonus = social_bonus * 0.1  # Factor de escala para Q-learning
-                adjusted_reward = reward + q_bonus
+                emotional_bias = self.emotional_machine.get_q_value_bias(action)
+                adjusted_reward = reward + q_bonus + emotional_bias
 
                 self.q_learning.learn(
                     self.previous_state, action_idx, adjusted_reward, current_state, done=False
@@ -246,4 +261,68 @@ class BabyAgentV3(BabyAgentV2):
         """Estadisticas completas incluyendo sociales."""
         stats = super().get_cognitive_statistics()
         stats['social'] = self.get_social_statistics()
+        stats['emotional'] = self.get_emotional_statistics()
+        return stats
+
+    def _build_emotion_context(self) -> Dict:
+        """Construye el contexto para el motor emocional."""
+        context = {
+            'blocked': False,
+            'nearby_danger': False,
+            'danger_intensity': 0.0,
+            'social_interaction': False,
+            'social_role': 'unknown',
+            'social_reward': 0.0,
+        }
+
+        # Verificar peligro cercano (fuego)
+        if hasattr(self, 'vision_perception'):
+            for obj in self.vision_perception.get('objects', []):
+                if obj.get('type') == 'fire':
+                    context['nearby_danger'] = True
+                    dist = obj.get('distance', 150)
+                    context['danger_intensity'] = max(0, 1.0 - dist / 150.0)
+                    break
+
+        # Verificar interacción social reciente
+        if self.observed_actions:
+            recent = self.observed_actions[-1]
+            context['social_interaction'] = True
+            context['social_role'] = recent.get('model_role', 'unknown')
+            # Recompensa social estimada
+            if recent.get('distance', 150) < 50:
+                context['social_reward'] = 0.3
+
+        return context
+
+    def apply_emotional_contagion(self, other_agents: Optional[List] = None):
+        """Aplica contagio emocional de agentes cercanos."""
+        if other_agents is None:
+            return
+
+        for agent in other_agents:
+            if not hasattr(agent, 'emotional_machine'):
+                continue
+
+            dist = np.sqrt((agent.x - self.x) ** 2 + (agent.y - self.y) ** 2)
+            if dist > self.emotional_contagion.max_distance:
+                continue
+
+            # Contagio DE otros agentes hacia mí
+            source_emotion = agent.emotional_machine.state
+            source_role = getattr(agent, 'role', 'unknown')
+            receiver_role = getattr(self, 'role', 'baby')
+
+            self.emotional_contagion.apply_contagion(
+                self.emotional_machine, source_emotion, source_role, receiver_role, dist
+            )
+
+    def get_emotion_display_info(self) -> Dict:
+        """Obtiene información de emoción para renderizado en UI."""
+        return self.emotional_expression.get_display_info(self.emotional_machine.state)
+
+    def get_emotional_statistics(self) -> Dict:
+        """Estadísticas del sistema emocional."""
+        stats = self.emotional_machine.get_statistics()
+        stats['contagion'] = self.emotional_contagion.get_statistics()
         return stats

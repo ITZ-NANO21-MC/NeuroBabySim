@@ -23,7 +23,8 @@ class MemoryViewer:
             ('semantic', 'Semantic Memory'),
             ('working', 'Working Memory'),
             ('learning', 'Learning Stats'),
-            ('perception', 'Perception')
+            ('perception', 'Perception'),
+            ('emotion', 'Emotion'),
         ]
         
         button_width = 120
@@ -65,6 +66,8 @@ class MemoryViewer:
                 self._draw_learning_stats(surface, agent, x, y)
             elif self.selected_component == 'perception':
                 self._draw_perception_stats(surface, agent, x, y)
+            elif self.selected_component == 'emotion':
+                self._draw_emotion_stats(surface, agent, x, y)
     
     def _draw_episodic_memory(self, surface, agent, x: int, y: int):
         """Dibuja información de memoria episódica"""
@@ -253,14 +256,56 @@ class MemoryViewer:
             color = (200, 200, 255) if i == 0 else Config.COLORS['text']
             text = self.fonts['small'].render(line, True, color)
             surface.blit(text, (x, y + i * 18))
-    
+
+    def _draw_emotion_stats(self, surface, agent, x: int, y: int):
+        """Dibuja información del sistema emocional."""
+        if not hasattr(agent, 'emotional_machine'):
+            text = self.fonts['small'].render("No emotional system", True, Config.COLORS['text'])
+            surface.blit(text, (x, y))
+            return
+
+        em = agent.emotional_machine
+        state = em.state
+
+        # Barra de intensidad
+        bar_width = 200
+        bar_height = 15
+        intensity_width = int(bar_width * state.intensity)
+
+        lines = [
+            f"Primary Emotion: {state.primary_emotion.value.upper()}",
+            f"Intensity: {state.intensity:.2f}",
+            f"Valence: {state.valence:+.2f}",
+            f"Arousal: {state.arousal:.2f}",
+            f"Ticks since change: {state.ticks_since_change}",
+            f"Exploration modifier: {em.get_exploration_modifier():.2f}",
+            f"Movement modifier: {em.get_movement_modifier():.2f}",
+        ]
+
+        for i, line in enumerate(lines):
+            color = (200, 200, 255) if i == 0 else Config.COLORS['text']
+            text = self.fonts['small'].render(line, True, color)
+            surface.blit(text, (x, y + i * 18))
+
+        # Barra de intensidad
+        bar_y = y + len(lines) * 18 + 5
+        pygame.draw.rect(surface, (60, 60, 80), (x, bar_y, bar_width, bar_height), border_radius=3)
+        if intensity_width > 0:
+            bar_color = (
+                max(0, min(255, int(255 * state.intensity))),
+                max(0, min(255, int(200 * (1 - state.intensity)))),
+                0
+            )
+            pygame.draw.rect(surface, bar_color,
+                             (x, bar_y, intensity_width, bar_height), border_radius=3)
+
     def handle_click(self, mouse_pos, mouse_click, viewer_x=0, viewer_y=0):
         """Maneja clics en el visualizador"""
         if not mouse_click:
             return False
 
         # Componentes disponibles
-        components = ['episodic', 'semantic', 'working', 'learning', 'perception']
+        components = ['episodic', 'semantic', 'working', 'learning', 'perception', 'emotion']
 
         # Verificar clic en botones de componentes
         button_width = 120

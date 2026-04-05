@@ -1,0 +1,477 @@
+# agents/baby_agent_v2.py
+import random
+import numpy as np
+import time
+from typing import Dict, List, Tuple
+
+from core.config import Config
+from core.constants import ActionType, AgentState, ObjectType
+from agents.base_agent import BaseAgent
+
+# Importar nuevos sistemas cognitivos
+from cognition.memory.episodic_memory import EpisodicMemory, MemoryEvent
+from cognition.memory.semantic_memory import SemanticMemory
+from cognition.memory.working_memory import WorkingMemory
+from cognition.perception.vision import VisualPerception
+from cognition.perception.interoception import InteroceptivePerception
+from cognition.learning.reinforcement import QLearning
+from cognition.learning.curiosity import CuriosityModule
+
+class BabyAgentV2(BaseAgent):
+    """Agente bebé mejorado con sistemas cognitivos completos"""
+    
+    def __init__(self, x, y, name="NeuroBaby-2"):
+        super().__init__(x, y, name)
+
+        # Parámetros de aprendizaje (deben definirse antes de inicializar sistemas cognitivos)
+        self.learning_params = {
+            'q_learning_rate': 0.1,
+            'discount_factor': 0.95,
+            'exploration_rate': 0.3,
+            'curiosity_weight': 0.5,
+            'memory_consolidation_interval': 1000  # Ticks
+        }
+
+        # Inicializar sistemas cognitivos
+        self._init_cognitive_systems()
+
+        # Estado cognitivo
+        self.cognitive_state = {
+            'attention_cycle': 0,
+            'learning_enabled': True,
+            'consolidation_pending': False,
+            'last_decision_time': time.time(),
+            'decision_count': 0
+        }
+        
+        print(f"[Agent] {name} initialized with cognitive systems")
+    
+    def _init_cognitive_systems(self):
+        """Inicializa todos los sistemas cognitivos"""
+        # Sistemas de memoria
+        self.episodic_memory = EpisodicMemory(max_size=1000)
+        self.semantic_memory = SemanticMemory()
+        self.working_memory = WorkingMemory(capacity=7)
+        
+        # Sistemas de percepción
+        self.visual_perception = VisualPerception(fov_radius=150.0, resolution=8)
+        self.interoception = InteroceptivePerception()
+        
+        # Espacio de acciones
+        action_space = [
+            'move_up', 'move_down', 'move_left', 'move_right',
+            'eat', 'drink', 'rest', 'cry', 'explore'
+        ]
+        
+        # Sistemas de aprendizaje
+        self.q_learning = QLearning(
+            state_size=10,  # Tamaño aproximado del estado
+            action_space=action_space,
+            learning_rate=self.learning_params['q_learning_rate'],
+            discount_factor=self.learning_params['discount_factor'],
+            exploration_rate=self.learning_params['exploration_rate']
+        )
+        
+        self.curiosity_module = CuriosityModule(
+            novelty_threshold=0.7,
+            curiosity_decay=0.99
+        )
+        
+        # Estado previo para aprendizaje
+        self.previous_state = None
+        self.previous_action = None
+
+        # Estado previo de necesidades para cálculo de recompensas
+        self.previous_hunger = self.hunger
+        self.previous_energy = self.energy
+    
+    def perceive(self, world_objects: List) -> Dict:
+        """Procesa percepciones del entorno usando sistemas cognitivos"""
+        perception = {}
+        
+        # Percepción visual
+        visual_perception = self.visual_perception.perceive(
+            self.get_position(),
+            world_objects
+        )
+        perception['visual'] = visual_perception
+        
+        # Percepción interna (interocepción)
+        internal_state = {
+            'hunger': self.hunger,
+            'energy': self.energy
+        }
+        interoceptive_perception = self.interoception.perceive(internal_state)
+        perception['interoceptive'] = interoceptive_perception
+        
+        # Extraer objetos cercanos para estado
+        nearby_objects = []
+        for obj in visual_perception['raw_objects']:
+            if obj['distance'] < 100:  # Objetos muy cercanos
+                nearby_objects.append({
+                    'type': obj['type'],
+                    'distance': obj['distance'],
+                    'properties': obj['properties']
+                })
+        
+        # Estado combinado para Q-learning
+        combined_state = self._create_combined_state(
+            internal_state,
+            nearby_objects,
+            interoceptive_perception
+        )
+        perception['combined_state'] = combined_state
+        
+        # Almacenar en memoria de trabajo
+        self.working_memory.add({
+            'type': 'perception',
+            'content': perception,
+            'timestamp': time.time()
+        }, importance=0.7)
+        
+        return perception
+    
+    def _create_combined_state(self, internal_state: Dict, 
+                              nearby_objects: List, 
+                              sensations: Dict) -> Tuple:
+        """Crea un estado combinado para Q-learning"""
+        state_features = []
+        
+        # Características internas (discretizadas)
+        state_features.append(min(9, int(internal_state['hunger'] / 10)))  # 0-9
+        state_features.append(min(9, int(internal_state['energy'] / 10)))  # 0-9
+        
+        # Presencia de tipos de objetos (one-hot simplificado)
+        object_types = {obj['type'] for obj in nearby_objects}
+        for obj_type in ['apple', 'fire', 'bed', 'water']:
+            state_features.append(1 if obj_type in object_types else 0)
+        
+        # Sensaciones importantes
+        state_features.append(1 if sensations.get('critical', {}).get('in_pain', False) else 0)
+        state_features.append(1 if sensations.get('hunger', 0) > 0.7 else 0)
+        state_features.append(1 if sensations.get('fatigue', 0) > 0.7 else 0)
+        
+        # Distancia al objeto más cercano (discretizada)
+        if nearby_objects:
+            min_distance = min(obj['distance'] for obj in nearby_objects)
+            state_features.append(min(4, int(min_distance / 50)))  # 0-4
+        else:
+            state_features.append(5)  # Sin objetos cercanos
+        
+        return tuple(state_features)
+    
+    def choose_action(self, perception: Dict) -> Tuple[str, Dict]:
+        """Elige una acción usando sistemas cognitivos integrados"""
+        self.cognitive_state['decision_count'] += 1
+        self.cognitive_state['last_decision_time'] = time.time()
+        
+        # Extraer estado combinado
+        current_state = perception['combined_state']
+        
+        # Consultar memoria episódica para experiencias similares
+        memory_context = {
+            'hunger': self.hunger,
+            'energy': self.energy,
+            'nearby_objects': perception['visual']['raw_objects']
+        }
+        
+        similar_memories = self.episodic_memory.retrieve_by_state(
+            memory_context, 
+            max_results=3
+        )
+        
+        # Usar memorias para influenciar decisión
+        memory_influence = self._get_memory_influence(similar_memories)
+        
+        # Decidir si explorar basado en curiosidad
+        should_explore = self.curiosity_module.should_explore(
+            base_exploration_rate=self.learning_params['exploration_rate']
+        )
+        
+        # Elegir acción usando Q-learning (con memoria y curiosidad)
+        if self.cognitive_state['learning_enabled']:
+            action_idx, action_str, is_exploration = self.q_learning.choose_action(
+                current_state, 
+                use_epsilon=should_explore
+            )
+        else:
+            # Fallback a comportamiento aleatorio
+            action_str = random.choice(self.q_learning.action_space)
+            action_idx = self.q_learning.action_space.index(action_str)
+            is_exploration = True
+        
+        # Ajustar acción basado en memoria si hay influencia fuerte
+        if memory_influence.get('strength', 0) > 0.7:
+            suggested_action = memory_influence.get('suggested_action')
+            if suggested_action in self.q_learning.action_space:
+                action_str = suggested_action
+                action_idx = self.q_learning.action_space.index(action_str)
+        
+        # Información de decisión
+        decision_info = {
+            'action': action_str,
+            'is_exploration': is_exploration,
+            'q_value': self.q_learning.get_state_value(current_state),
+            'memory_influence': memory_influence,
+            'similar_memories_count': len(similar_memories),
+            'curiosity_level': self.curiosity_module.current_curiosity,
+            'state_features': current_state
+        }
+        
+        # Almacenar en memoria de trabajo
+        self.working_memory.add({
+            'type': 'decision',
+            'content': decision_info,
+            'timestamp': time.time()
+        }, importance=0.8)
+        
+        return action_str, decision_info
+    
+    def _get_memory_influence(self, similar_memories: List[MemoryEvent]) -> Dict:
+        """Calcula influencia de memorias similares en la decisión"""
+        if not similar_memories:
+            return {'strength': 0, 'suggested_action': None}
+        
+        # Agrupar por acción y calcular recompensa promedio
+        action_rewards = {}
+        
+        for memory in similar_memories:
+            action = memory.action
+            reward = memory.reward
+            
+            if action not in action_rewards:
+                action_rewards[action] = []
+            action_rewards[action].append(reward)
+        
+        # Encontrar mejor acción basada en memorias
+        best_action = None
+        best_avg_reward = -float('inf')
+        
+        for action, rewards in action_rewards.items():
+            avg_reward = np.mean(rewards)
+            if avg_reward > best_avg_reward:
+                best_avg_reward = avg_reward
+                best_action = action
+        
+        # Calcular fuerza de influencia (basada en número y calidad de memorias)
+        strength = min(1.0, len(similar_memories) / 10.0) * (best_avg_reward + 1) / 2
+        
+        return {
+            'strength': strength,
+            'suggested_action': best_action,
+            'avg_reward': best_avg_reward,
+            'memory_count': len(similar_memories)
+        }
+    
+    def execute_action(self, action: str, world) -> Tuple[bool, str, float]:
+        """Ejecuta una acción y aprende del resultado"""
+        # Ejecutar acción (despacho basado en tipo de acción)
+        if action == 'move_up':
+            success = self.move(0, -Config.AGENT_SPEED, world)
+            msg = "Moving up" if success else "Blocked moving up"
+        elif action == 'move_down':
+            success = self.move(0, Config.AGENT_SPEED, world)
+            msg = "Moving down" if success else "Blocked moving down"
+        elif action == 'move_left':
+            success = self.move(-Config.AGENT_SPEED, 0, world)
+            msg = "Moving left" if success else "Blocked moving left"
+        elif action == 'move_right':
+            success = self.move(Config.AGENT_SPEED, 0, world)
+            msg = "Moving right" if success else "Blocked moving right"
+        elif action == 'eat':
+            success, msg = self.eat(world)
+        elif action == 'drink':
+            success, msg = self.drink(world)
+        elif action == 'rest':
+            success, msg = self.rest(world)
+        elif action == 'cry':
+            success, msg = self.cry()
+        elif action == 'explore':
+            # Explorar: movimiento aleatorio
+            dx = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
+            dy = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
+            success = self.move(dx, dy, world)
+            msg = f"Exploring ({dx:.1f}, {dy:.1f})"
+        else:
+            success = False
+            msg = f"Unknown action: {action}"
+        
+        # Calcular recompensa
+        reward = self._calculate_reward(action, success, msg)
+        
+        # Añadir bonificación de curiosidad si es exploración
+        if 'explor' in action.lower():
+            curiosity_bonus = self.curiosity_module.get_exploration_bonus(
+                self._get_current_state_dict()
+            )
+            reward += curiosity_bonus
+        
+        # Aprender si hay estado previo
+        if (self.previous_state is not None and 
+            self.previous_action is not None and
+            self.cognitive_state['learning_enabled']):
+            
+            # Obtener estado actual
+            current_state = self._get_current_state_tuple()
+            
+            # Aprender con Q-learning
+            action_idx = self.q_learning.action_space.index(action)
+            self.q_learning.learn(
+                self.previous_state,
+                action_idx,
+                reward,
+                current_state,
+                done=False
+            )
+            
+            # Actualizar módulo de curiosidad
+            self.curiosity_module.update(
+                self._get_current_state_dict(),
+                reward
+            )
+            
+            # Experiencia replay ocasional
+            if random.random() < 0.1:  # 10% de probabilidad
+                self.q_learning.experience_replay(batch_size=16)
+        
+        # Almacenar en memoria episódica
+        memory_event = MemoryEvent(
+            timestamp=time.time(),
+            state_before=self._get_current_state_dict(),
+            action=action,
+            reward=reward,
+            state_after=self._get_current_state_dict(),  # Se actualizará después
+            importance=abs(reward)  # Más importante si recompensa grande
+        )
+        self.episodic_memory.add(memory_event)
+        
+        # Actualizar estado previo
+        self.previous_state = self._get_current_state_tuple()
+        self.previous_action = action
+
+        # Actualizar valores previos de necesidades
+        self.previous_hunger = self.hunger
+        self.previous_energy = self.energy
+
+        return success, msg, reward
+    
+    def _calculate_reward(self, action: str, success: bool, msg: str) -> float:
+        """Calcula recompensa basada en acción y resultado"""
+        reward = 0.0
+        
+        # Recompensas por acciones específicas
+        if action == 'eat' and success:
+            if 'Ate' in msg:
+                reward += 1.0  # Recompensa por comer
+                if 'apple' in msg.lower():
+                    reward += 0.5  # Bonus por comer manzana
+        elif action == 'drink' and success:
+            reward += 0.3  # Recompensa por beber
+        elif action == 'rest' and success:
+            reward += 0.2  # Recompensa por descansar
+        elif action == 'cry':
+            reward -= 0.1  # Costo por llorar (consume energía)
+        
+        # Recompensa por reducir necesidades
+        if self.hunger < 30 and self.previous_hunger >= 30:
+            reward += 0.5  # Bonus por reducir hambre
+        if self.energy > 70 and self.previous_energy <= 70:
+            reward += 0.3  # Bonus por recuperar energía
+        
+        # Castigo por necesidades altas
+        if self.hunger > 80:
+            reward -= 0.1  # Castigo por hambre extrema
+        if self.energy < 20:
+            reward -= 0.2  # Castigo por energía baja
+        
+        # Castigo por acciones fallidas
+        if not success:
+            reward -= 0.05
+        
+        return reward
+    
+    def _get_current_state_dict(self) -> Dict:
+        """Obtiene estado actual como diccionario"""
+        return {
+            'hunger': self.hunger,
+            'energy': self.energy,
+            'age': self.age,
+            'state': self.state.value
+        }
+    
+    def _get_current_state_tuple(self) -> Tuple:
+        """Obtiene estado actual como tupla para Q-learning"""
+        # Estado simplificado: (hambre_bin, energía_bin, estado_crítico)
+        hunger_bin = min(9, int(self.hunger / 10))
+        energy_bin = min(9, int(self.energy / 10))
+        critical = 1 if self.state in [AgentState.STARVING, AgentState.DEAD] else 0
+        
+        return (hunger_bin, energy_bin, critical)
+    
+    def update_cognitive_systems(self):
+        """Actualiza sistemas cognitivos (llamar cada tick)"""
+        # Actualizar memoria de trabajo
+        self.working_memory.update()
+        
+        # Decaimiento de activaciones en memoria semántica
+        if random.random() < 0.01:  # 1% de probabilidad por tick
+            self.semantic_memory.decay_activations(decay_rate=0.01)
+        
+        # Consolidación periódica de memoria
+        if (self.age % self.learning_params['memory_consolidation_interval'] == 0 and
+            self.age > 0):
+            self.consolidate_memories()
+    
+    def consolidate_memories(self):
+        """Consolida memorias importantes"""
+        print(f"[Agent] {self.name} consolidating memories at age {self.age}")
+        
+        # Consolidar memoria episódica
+        self.episodic_memory.consolidate(self)
+        
+        # Limpiar memoria de trabajo menos importante
+        self.working_memory._prune_least_important()
+        
+        self.cognitive_state['consolidation_pending'] = False
+    
+    def get_cognitive_statistics(self) -> Dict:
+        """Obtiene estadísticas de todos los sistemas cognitivos"""
+        stats = {
+            'agent': {
+                'age': self.age,
+                'hunger': self.hunger,
+                'energy': self.energy,
+                'state': self.state.value,
+                'decision_count': self.cognitive_state['decision_count']
+            },
+            'episodic_memory': self.episodic_memory.get_statistics(),
+            'semantic_memory': self.semantic_memory.get_statistics(),
+            'working_memory': self.working_memory.get_statistics(),
+            'visual_perception': self.visual_perception.get_statistics(),
+            'interoception': self.interoception.get_statistics(),
+            'q_learning': self.q_learning.get_statistics(),
+            'curiosity': self.curiosity_module.get_statistics()
+        }
+        
+        return stats
+    
+    def print_cognitive_debug(self):
+        """Imprime información de debug de sistemas cognitivos"""
+        print(f"\n=== Cognitive Debug - {self.name} ===")
+        print(f"Age: {self.age}, Hunger: {self.hunger:.1f}, Energy: {self.energy:.1f}")
+        
+        # Memoria
+        ep_stats = self.episodic_memory.get_statistics()
+        print(f"Episodic Memories: {ep_stats['count']} (avg importance: {ep_stats['avg_importance']:.2f})")
+        
+        # Aprendizaje
+        q_stats = self.q_learning.get_statistics()
+        print(f"Q-table size: {q_stats['q_table_size']}, Success rate: {q_stats['success_rate']:.2f}")
+        
+        # Conceptos aprendidos
+        sem_stats = self.semantic_memory.get_statistics()
+        print(f"Semantic Concepts: {sem_stats['total_concepts']}, Relations: {sem_stats['total_relations']}")
+        
+        # Curiosidad
+        cur_stats = self.curiosity_module.get_statistics()
+        print(f"Curiosity: {cur_stats['current_curiosity']:.2f}, Novelty: {cur_stats['avg_novelty']:.2f}")

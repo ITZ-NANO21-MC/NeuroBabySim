@@ -1,0 +1,362 @@
+# main_v3.py
+"""NeuroBabySimulator V3 — Phase 3: Multi-Agent Social Simulation.
+
+Entrypoint para la simulacion con sistema multi-agente,
+incluyendo BabyAgentV3, CaregiverAgent, PeerAgent y StrangerAgent.
+"""
+
+import pygame
+import sys
+import time
+import json
+from datetime import datetime
+
+from core.config import Config
+from core.constants import ObjectType
+from world.environment import World
+from agents.population_manager import AgentPopulationManager
+from agents.baby_agent_v3 import BabyAgentV3
+from ui.simulation_view import SimulationView
+
+
+class CognitiveLogger:
+    """Logger especializado para eventos cognitivos y sociales."""
+
+    def __init__(self):
+        self.events = []
+        self.max_events = 10000
+
+    def log_cognitive_event(self, tick, agent, action, reward, decision_info):
+        """Registra un evento cognitivo/social."""
+        event = {
+            'tick': tick,
+            'agent_name': agent.name,
+            'agent_role': getattr(agent, 'role', 'unknown'),
+            'agent_age': agent.age,
+            'action': action,
+            'reward': reward,
+            'decision_info': decision_info,
+            'agent_state': {
+                'hunger': agent.hunger,
+                'energy': agent.energy,
+                'state': agent.state.value if hasattr(agent.state, 'value') else str(agent.state),
+            },
+            'timestamp': time.time(),
+        }
+
+        self.events.append(event)
+
+        if len(self.events) > self.max_events:
+            self.events.pop(0)
+
+    def save_to_file(self, filename):
+        import pickle
+        with open(filename, 'wb') as f:
+            pickle.dump(self.events, f)
+
+
+class NeuroBabySimulatorV3:
+    """Simulador Phase 3: multi-agente con sistemas sociales."""
+
+    def __init__(self, population_config=None):
+        self.config = Config()
+
+        # Mundo
+        self.world = World(self.config.WORLD_WIDTH, self.config.WORLD_HEIGHT)
+
+        # Poblacion de agentes
+        self.population_config = population_config or {
+            'baby': 1,
+            'caregiver': 1,
+            'peer': 1,
+            'stranger': 0,
+        }
+        self.population_manager = AgentPopulationManager(self.world, self.population_config)
+        self.population_manager.initialize_population()
+
+        # Agente protagonista (para panel de informacion)
+        self.baby = self.population_manager.get_main_baby()
+        if self.baby is None:
+            raise RuntimeError("No baby agent found in population")
+
+        # Vista con soporte multi-agente
+        self.view = SimulationView(
+            self.config, self.world, self.baby,
+            population_manager=self.population_manager,
+        )
+
+        # Estado de simulacion
+        self.running = True
+        self.paused = False
+        self.clock = pygame.time.Clock()
+        self.tick_count = 0
+
+        # Logger
+        self.logger = CognitiveLogger()
+
+        # Estadisticas
+        self.stats = {
+            'total_ticks': 0,
+            'simulation_time': 0.0,
+            'agent_deaths': 0,
+            'objects_added': 0,
+            'cognitive_updates': 0,
+            'memory_consolidations': 0,
+            'learning_episodes': 0,
+            'social_encounters': 0,
+        }
+
+        print("=== Neuro Baby Simulator - Phase 3 ===")
+        print("Multi-Agent Social Simulation!")
+        print(f"\nPopulation: {self.population_config}")
+        print("\nNew Features:")
+        print("  - Multi-agent population (Baby, Caregiver, Peer, Stranger)")
+        print("  - Social Sensor (detect nearby agents)")
+        print("  - Role-based rendering (different shapes/colors)")
+        print("  - Social connection visualization")
+        print("  - Observed actions buffer (foundation for imitation)")
+        print("\nControls: D=debug, M=cognitive panel, SPACE=pause, R=reset, ESC=quit")
+
+    def run(self):
+        """Bucle principal de la simulacion multi-agente."""
+        cognitive_update_interval = 10
+        self._last_cog_update = 0
+
+        while self.running:
+            # Manejar eventos
+            event_result = self.view.handle_events()
+            self._handle_event_result(event_result)
+
+            if not self.paused:
+                current_time = time.time()
+                delta_time = min(0.1, current_time - getattr(self, '_last_time', current_time))
+                self._last_time = current_time
+
+                # Actualizar mundo
+                self.world.update(delta_time)
+
+                # Actualizar todos los agentes
+                self._update_all_agents()
+
+                # Eliminar agentes muertos periodicamente
+                if self.tick_count % 60 == 0:
+                    removed = self.population_manager.remove_dead_agents()
+                    if removed:
+                        self.stats['agent_deaths'] += len(removed)
+                        print(f"[System] Removed agents: {removed}")
+
+                # Loggear estadisticas periodicas
+                if self.tick_count % 500 == 0 and self.tick_count > 0:
+                    self._log_periodic_stats()
+
+                self.tick_count += 1
+                self.stats['total_ticks'] += 1
+
+            # Renderizar
+            self.view.render()
+
+            # Controlar FPS
+            self.clock.tick(self.config.TICK_RATE)
+
+            # Actualizar titulo
+            if self.tick_count % 30 == 0:
+                fps = self.clock.get_fps()
+                pop_stats = self.population_manager.get_population_statistics()
+                social_encounters = self.population_manager.get_social_encounters(radius=150)
+
+                pygame.display.set_caption(
+                    f"Neuro Baby Simulator v3 - "
+                    f"FPS: {fps:.1f} | "
+                    f"Tick: {self.tick_count} | "
+                    f"Agents: {pop_stats['total_agents']} | "
+                    f"Encounters: {len(social_encounters)}"
+                )
+
+        # Finalizar
+        pygame.quit()
+        self._save_final_logs()
+        sys.exit()
+
+    def _update_all_agents(self):
+        """Actualiza cada agente: percepcion, decision, accion."""
+        # Obtener lista de agentes vivos
+        alive_agents = [a for a in self.population_manager.agents
+                        if a.state.value != 'dead']
+
+        for agent in alive_agents:
+            # Percepcion del mundo
+            # Convertir GameObject a formato dict (como lo espera V2 perception)
+            world_objects = [{'type': obj.type, 'position': obj.get_position(),
+                             'properties': obj.properties}
+                            for obj in self.world.objects]
+            other_agents = [a for a in alive_agents if a is not agent]
+
+            # Percepcion (cada tipo de agente tiene su propio metodo)
+            perception = agent.perceive(world_objects, other_agents)
+
+            # Decision
+            result = agent.choose_action(perception)
+            # V2/V3 choose_action returns (action_str, decision_info); others return str
+            if isinstance(result, tuple):
+                action = result[0]
+            else:
+                action = result
+
+            # Ejecucion
+            # BabyAgentV3 acepta other_agents; otros agentes no
+            if isinstance(agent, BabyAgentV3):
+                success, action_msg, reward = agent.execute_action(action, self.world, other_agents)
+            else:
+                success, action_msg, reward = agent.execute_action(action, self.world)
+
+            # Loggear evento del agente protagonista
+            if agent is self.baby:
+                decision_info = {
+                    'action': action,
+                    'nearby_agents': len(perception.get('social', [])),
+                }
+                self.logger.log_cognitive_event(
+                    self.tick_count, agent, action, reward, decision_info
+                )
+
+                # Actualizar mensaje de accion en UI
+                full_msg = f"{agent.name}: {action_msg} (reward: {reward:.2f})"
+                self.view.update_action_message(full_msg)
+
+                # Actualizar sistemas cognitivos periodicamente
+                if self.tick_count - getattr(self, '_last_cog_update', 0) >= 10:
+                    if hasattr(agent, 'update_cognitive_systems'):
+                        agent.update_cognitive_systems()
+                    self._last_cog_update = self.tick_count
+                    self.stats['cognitive_updates'] += 1
+
+                # Consolidacion periodica
+                if self.tick_count % 1000 == 0 and self.tick_count > 0:
+                    if hasattr(agent, 'consolidate_memories'):
+                        agent.consolidate_memories()
+                    self.stats['memory_consolidations'] += 1
+
+        # Contar encuentros sociales para estadisticas
+        if self.tick_count % 10 == 0:
+            encounters = self.population_manager.get_social_encounters(radius=150)
+            self.stats['social_encounters'] = len(encounters)
+
+    def _handle_event_result(self, result):
+        """Procesa el resultado de los eventos."""
+        if result is False:
+            self.running = False
+        elif result == "reset":
+            self._reset_simulation()
+        elif isinstance(result, tuple):
+            if result[0] == "add_object":
+                obj_type, position = result[1], result[2]
+                self._add_object_by_type(obj_type, position)
+        elif result == "toggle_cognitive":
+            self.view.show_cognitive_panel = not self.view.show_cognitive_panel
+
+    def _add_object_by_type(self, obj_type_str, position):
+        """Anade un objeto al mundo."""
+        type_map = {
+            'apple': ObjectType.APPLE,
+            'fire': ObjectType.FIRE,
+            'bed': ObjectType.BED,
+            'water': ObjectType.WATER,
+            'tree': ObjectType.TREE,
+            'rock': ObjectType.ROCK,
+        }
+
+        obj_type = type_map.get(obj_type_str)
+        if obj_type:
+            self.world.add_object(obj_type, position)
+            self.stats['objects_added'] += 1
+            print(f"Added {obj_type_str} at {position}")
+
+    def _reset_simulation(self):
+        """Reinicia la simulacion."""
+        print("\n" + "=" * 50)
+        print("RESETTING SIMULATION...")
+        print(f"Final Stats - Ticks: {self.tick_count}, "
+              f"Agents: {len(self.population_manager.agents)}, "
+              f"Social Encounters: {self.stats['social_encounters']}")
+        print("=" * 50 + "\n")
+
+        # Reiniciar mundo
+        self.world = World(self.config.WORLD_WIDTH, self.config.WORLD_HEIGHT)
+
+        # Reiniciar poblacion
+        self.population_manager = AgentPopulationManager(self.world, self.population_config)
+        self.population_manager.initialize_population()
+
+        # Reiniciar referencia al bebe
+        self.baby = self.population_manager.get_main_baby()
+        if self.baby is None:
+            raise RuntimeError("No baby agent found after reset")
+
+        # Reiniciar vista
+        self.view = SimulationView(
+            self.config, self.world, self.baby,
+            population_manager=self.population_manager,
+        )
+
+        # Reiniciar contadores
+        self.tick_count = 0
+        self.stats['total_ticks'] = 0
+        self.stats['agent_deaths'] = 0
+
+        print("Simulation reset complete!")
+
+    def _log_periodic_stats(self):
+        """Loggear estadisticas periodicas."""
+        pop_stats = self.population_manager.get_population_statistics()
+        encounters = self.population_manager.get_social_encounters(radius=150)
+
+        print(f"\n=== Periodic Stats - Tick {self.tick_count} ===")
+        print(f"Population: {pop_stats['total_agents']} agents "
+              f"({', '.join(f'{r}:{c}' for r, c in pop_stats['by_role'].items())})")
+        print(f"Social encounters: {len(encounters)}")
+
+        if self.baby and hasattr(self.baby, 'get_cognitive_statistics'):
+            stats = self.baby.get_cognitive_statistics()
+            print(f"Baby: Age={stats['agent']['age']}, "
+                  f"Hunger={stats['agent']['hunger']:.1f}, "
+                  f"Energy={stats['agent']['energy']:.1f}")
+            if 'social' in stats:
+                print(f"Social: {stats['social']}")
+
+    def _save_final_logs(self):
+        """Guardar logs finales."""
+        pop_stats = self.population_manager.get_population_statistics()
+
+        log_data = {
+            'simulation_stats': self.stats,
+            'population': pop_stats,
+            'final_tick': self.tick_count,
+            'timestamp': datetime.now().isoformat(),
+        }
+
+        if self.baby and hasattr(self.baby, 'get_cognitive_statistics'):
+            log_data['baby_cognitive_stats'] = self.baby.get_cognitive_statistics()
+
+        filename = f"simulation_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        with open(filename, 'w') as f:
+            json.dump(log_data, f, indent=2, default=str)
+
+        print(f"\nLogs saved to {filename}")
+
+
+if __name__ == "__main__":
+    # Configuracion de poblacion por defecto
+    pop_config = {
+        'baby': 1,
+        'caregiver': 1,
+        'peer': 1,
+        'stranger': 1,
+    }
+
+    simulator = NeuroBabySimulatorV3(population_config=pop_config)
+    try:
+        simulator.run()
+    except KeyboardInterrupt:
+        print("\nSimulation interrupted by user")
+    finally:
+        simulator._save_final_logs()

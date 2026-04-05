@@ -145,14 +145,16 @@ class BabyAgentV3(BabyAgentV2):
         emotion_context = self._build_emotion_context()
         self.emotional_machine.update(reward, emotion_context)
 
-        # Aplicar bonus social si la acción fue aprendida por imitación
+        # Aplicar bonus social SOLO si la accion tiene valor de imitacion positivo y threshold suficiente
         social_bonus = 0.0
         if self.observed_actions:
-            # Verificar si esta acción fue observada recientemente
             for obs in self.observed_actions[-10:]:
                 if obs['action'] == action:
                     model_role = obs['model_role']
-                    social_bonus = self.imitation_learner.get_social_bonus(model_role, action)
+                    imitation_value = self.imitation_learner.calculate_imitation_value(model_role, action)
+                    # Solo aplicar bonus si la imitacion tiene valor positivo significativo
+                    if imitation_value > 0.1:
+                        social_bonus = imitation_value * self.imitation_learner.social_bonus_multiplier
                     break
 
         reward += social_bonus
@@ -176,28 +178,31 @@ class BabyAgentV3(BabyAgentV2):
             if random.random() < 0.1:
                 self.q_learning.experience_replay(batch_size=16)
 
-        # Determinar si esta acción fue una imitación
+        # Determinar si esta acción fue una imitación VALIDA (solo si tiene valor positivo)
         was_imitation = False
         if self.observed_actions:
             for obs in self.observed_actions[-20:]:
                 if obs['action'] == action:
-                    was_imitation = True
                     model_role = obs['model_role']
-                    model_name = obs['model_id']
+                    imitation_value = self.imitation_learner.calculate_imitation_value(model_role, action)
+                    # Solo contar como imitacion si tiene valor positivo significativo
+                    if imitation_value > 0.1:
+                        was_imitation = True
+                        model_name = obs['model_id']
 
-                    # Registrar resultado de imitación
-                    self.imitation_learner.record_imitation_result(action, reward)
+                        # Registrar resultado de imitación
+                        self.imitation_learner.record_imitation_result(action, reward)
 
-                    # Log de evento de imitación social
-                    self.social_logger.log_event(
-                        event_type=SocialEventType.SOCIAL_IMITATION,
-                        observer_name=self.name,
-                        model_name=model_name,
-                        model_role=model_role,
-                        action=action,
-                        reward=reward,
-                        details={'social_bonus': social_bonus}
-                    )
+                        # Log de evento de imitación social
+                        self.social_logger.log_event(
+                            event_type=SocialEventType.SOCIAL_IMITATION,
+                            observer_name=self.name,
+                            model_name=model_name,
+                            model_role=model_role,
+                            action=action,
+                            reward=reward,
+                            details={'social_bonus': social_bonus}
+                        )
                     break
 
         # Almacenar en memoria episódica (marcar como vicaria si fue imitación)

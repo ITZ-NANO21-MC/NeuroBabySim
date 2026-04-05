@@ -104,8 +104,15 @@ class ImitationLearner:
         # Calcular consistencia normalizada
         consistency = self._get_action_consistency(action)
 
-        # Formula: imitation_value = reward × trust × consistency
-        imitation_value = avg_reward * trust * consistency
+        # Factor de decaimiento por repeticion excesiva
+        action_imitation_count = self.action_consistency.get(action, 0)
+        repetition_decay = 1.0
+        if action_imitation_count > 50:
+            # Reducir valor gradualmente despues de 50 observaciones de la misma accion
+            repetition_decay = max(0.2, 1.0 - (action_imitation_count - 50) / 200)
+
+        # Formula: imitation_value = reward × trust × consistency × repetition_decay
+        imitation_value = avg_reward * trust * consistency * repetition_decay
 
         return imitation_value
 

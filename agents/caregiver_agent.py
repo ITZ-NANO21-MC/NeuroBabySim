@@ -24,9 +24,9 @@ class TeachingBehavior:
 
         # Tipos de demostraciones disponibles
         self.demonstrations = {
-            'eat': {'actions': ['approach_food', 'eat'], 'trigger': 'baby_hunger'},
-            'drink': {'actions': ['approach_water', 'drink'], 'trigger': 'baby_thirst'},
-            'rest': {'actions': ['approach_bed', 'rest'], 'trigger': 'baby_fatigue'},
+            'eat': {'actions': ['seek_food', 'eat'], 'trigger': 'baby_hunger'},
+            'drink': {'actions': ['seek_water', 'drink'], 'trigger': 'baby_thirst'},
+            'rest': {'actions': ['seek_bed', 'rest'], 'trigger': 'baby_fatigue'},
             'avoid_fire': {'actions': ['move_away_fire'], 'trigger': 'baby_near_fire'},
         }
 
@@ -40,18 +40,10 @@ class TeachingBehavior:
         if self.caregiver.demonstration_cooldown > 0:
             return None
 
-        # Verificar si el bebe esta confundido (baja recompensa reciente)
-        if hasattr(baby_agent, 'q_learning'):
-            recent_rewards = baby_agent.q_learning.learning_stats.get('recent_rewards', [])
-            if recent_rewards:
-                avg_recent_reward = np.mean(recent_rewards[-20:])
-                if avg_recent_reward > 0.1:
-                    return None  # Bebe esta aprendiendo bien solo
-
         # Priorizar por necesidades del bebe
-        if baby_agent.hunger > 40:
+        if baby_agent.hunger > 30:
             return 'eat'
-        elif baby_agent.energy < 30:
+        elif baby_agent.energy < 40:
             return 'rest'
 
         return None
@@ -93,7 +85,7 @@ class TeachingBehavior:
 
         self.caregiver.teaching_mode = False
         self.caregiver.target_baby = None
-        self.caregiver.demonstration_cooldown = 60
+        self.caregiver.demonstration_cooldown = 30  # Reducido de 60 a 30 para teaching mas frecuente
 
 
 class CaregiverAgent(BaseAgent):
@@ -265,25 +257,30 @@ class CaregiverAgent(BaseAgent):
             reward = 0.2
             action_taken = 'rest'
 
-        elif action in ('teach_eat', 'approach_food'):
-            nearby = world.get_nearby_objects(self.get_position(), 100)
+        elif action in ('teach_eat', 'approach_food', 'seek_food'):
+            # Buscar comida y comer para demostrar al baby
+            nearby = world.get_nearby_objects(self.get_position(), 150)
             food_objs = [o for o in nearby if o.properties.get('edible', False)]
             if food_objs:
+                # Ordenar por distancia
+                food_objs.sort(key=lambda o: np.sqrt((o.x - self.x)**2 + (o.y - self.y)**2))
                 target = food_objs[0]
                 dx = target.x - self.x
                 dy = target.y - self.y
                 dist = np.sqrt(dx ** 2 + dy ** 2)
                 if dist < self.size * 2:
                     success, msg = self.eat(world)
+                    action_taken = 'eat'
                     if action == 'approach_food':
                         self.teaching_behavior.step_completed()
+                    if action == 'seek_food':
+                        self.teaching_behavior.step_completed()
                     reward = 1.0
-                    action_taken = 'eat'
                 else:
                     step = min(Config.AGENT_SPEED * self.profile.speed_multiplier, dist)
                     nx, ny = dx / dist * step, dy / dist * step
                     success = self.move(nx, ny, world)
-                    msg = f"Caregiver approaching food to teach"
+                    msg = f"Caregiver seeking food to teach"
                     reward = 0.1
                     action_taken = 'move_up'
             else:
@@ -292,7 +289,7 @@ class CaregiverAgent(BaseAgent):
                 reward = -0.05
                 action_taken = 'explore'
 
-        elif action == 'approach_water':
+        elif action in ('approach_water', 'seek_water'):
             nearby = world.get_nearby_objects(self.get_position(), 100)
             water_objs = [o for o in nearby if o.type.value == 'water']
             if water_objs:
@@ -318,7 +315,7 @@ class CaregiverAgent(BaseAgent):
                 reward = -0.05
                 action_taken = 'explore'
 
-        elif action == 'approach_bed':
+        elif action in ('approach_bed', 'seek_bed'):
             nearby = world.get_nearby_objects(self.get_position(), 100)
             bed_objs = [o for o in nearby if o.type.value == 'bed']
             if bed_objs:

@@ -104,42 +104,18 @@ class BabyAgentV3(BabyAgentV2):
 
     def execute_action(self, action: str, world, other_agents: Optional[List] = None) -> Tuple[bool, str, float]:
         """Ejecuta accion (sobrescribe V2 para aceptar other_agents en perceive)."""
-        # Ejecutar accion (logica heredada de V2)
-        if action == 'move_up':
-            success = self.move(0, -Config.AGENT_SPEED, world)
-            msg = "Moving up" if success else "Blocked moving up"
-        elif action == 'move_down':
-            success = self.move(0, Config.AGENT_SPEED, world)
-            msg = "Moving down" if success else "Blocked moving down"
-        elif action == 'move_left':
-            success = self.move(-Config.AGENT_SPEED, 0, world)
-            msg = "Moving left" if success else "Blocked moving left"
-        elif action == 'move_right':
-            success = self.move(Config.AGENT_SPEED, 0, world)
-            msg = "Moving right" if success else "Blocked moving right"
-        elif action == 'eat':
-            success, msg = self.eat(world)
-        elif action == 'drink':
-            success, msg = self.drink(world)
-        elif action == 'rest':
-            success, msg = self.rest(world)
-        elif action == 'cry':
-            success, msg = self.cry()
-        elif action == 'explore':
-            dx = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
-            dy = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
-            success = self.move(dx, dy, world)
-            msg = f"Exploring ({dx:.1f}, {dy:.1f})"
-        elif action.startswith('approach_'):
-            # Acercarse a un agente por rol
+        # Acciones sociales exclusivas de V3
+        if action.startswith('approach_'):
             target_role = action.split('_', 1)[1]
             success, msg = self._approach_role(target_role, world)
+            reward = self._calculate_reward(action, success, msg)
+        # Delegar al padre para acciones con correcciones de navegación y supervivencia
         else:
-            success = False
-            msg = f"Unknown action: {action}"
-
-        # Calcular recompensa
-        reward = self._calculate_reward(action, success, msg)
+            # Llamar al execute_action de V2 que tiene smart eat y navegación
+            # V2 devuelve (success, msg, reward) pero ignoramos reward aquí
+            # porque V3 calcula su propia recompensa con social bonus
+            success, msg, _ = super().execute_action(action, world)
+            reward = self._calculate_reward(action, success, msg)
 
         # Actualizar estado emocional basado en recompensa y contexto
         emotion_context = self._build_emotion_context()

@@ -57,10 +57,12 @@ class BabyAgentV2(BaseAgent):
         self.visual_perception = VisualPerception(fov_radius=150.0, resolution=8)
         self.interoception = InteroceptivePerception()
         
-        # Espacio de acciones
+        # Espacio de acciones ampliado con navegación
         action_space = [
             'move_up', 'move_down', 'move_left', 'move_right',
-            'eat', 'drink', 'rest', 'cry', 'explore'
+            'eat', 'drink', 'rest', 'cry', 'explore',
+            # Acciones de navegación hacia objetos
+            'navigate_to_food', 'navigate_to_bed', 'navigate_to_water'
         ]
         
         # Sistemas de aprendizaje
@@ -104,10 +106,10 @@ class BabyAgentV2(BaseAgent):
         interoceptive_perception = self.interoception.perceive(internal_state)
         perception['interoceptive'] = interoceptive_perception
         
-        # Extraer objetos cercanos para estado
+        # Extraer objetos cercanos para estado (radio aumentado para navegación)
         nearby_objects = []
         for obj in visual_perception['raw_objects']:
-            if obj['distance'] < 100:  # Objetos muy cercanos
+            if obj['distance'] < 200:  # Radio aumentado de 100 a 200px
                 nearby_objects.append({
                     'type': obj['type'],
                     'distance': obj['distance'],
@@ -131,21 +133,50 @@ class BabyAgentV2(BaseAgent):
         
         return perception
     
-    def _create_combined_state(self, internal_state: Dict, 
-                              nearby_objects: List, 
+    def _create_combined_state(self, internal_state: Dict,
+                              nearby_objects: List,
                               sensations: Dict) -> Tuple:
-        """Crea un estado combinado para Q-learning"""
+        """Crea un estado combinado para Q-learning con información de navegación"""
         state_features = []
-        
+
         # Características internas (discretizadas)
         state_features.append(min(9, int(internal_state['hunger'] / 10)))  # 0-9
         state_features.append(min(9, int(internal_state['energy'] / 10)))  # 0-9
-        
-        # Presencia de tipos de objetos (one-hot simplificado)
+
+        # Calcular distancias mínimas a objetos importantes
+        min_distances = {
+            'apple': float('inf'),
+            'fire': float('inf'),
+            'bed': float('inf'),
+            'water': float('inf'),
+        }
+
+        for obj in nearby_objects:
+            obj_type = obj['type']
+            distance = obj['distance']
+            if obj_type in min_distances and distance < min_distances[obj_type]:
+                min_distances[obj_type] = distance
+
+        # Discretizar distancias en categorías:
+        # 0 = presente y muy cerca (<25px), 1 = cerca (25-50px), 2 = lejos (50-100px), 3 = muy lejos (>100px), 4 = no visible
+        for obj_type in ['apple', 'fire', 'bed', 'water']:
+            dist = min_distances[obj_type]
+            if dist == float('inf'):
+                state_features.append(4)  # No visible
+            elif dist < 25:
+                state_features.append(0)  # Muy cerca (alcanzable)
+            elif dist < 50:
+                state_features.append(1)  # Cerca
+            elif dist < 100:
+                state_features.append(2)  # Lejos
+            else:
+                state_features.append(3)  # Muy lejos
+
+        # Presencia de tipos de objetos (one-hot simplificado) para compatibilidad
         object_types = {obj['type'] for obj in nearby_objects}
         for obj_type in ['apple', 'fire', 'bed', 'water']:
             state_features.append(1 if obj_type in object_types else 0)
-        
+
         # Sensaciones importantes
         state_features.append(1 if sensations.get('critical', {}).get('in_pain', False) else 0)
         state_features.append(1 if sensations.get('hunger', 0) > 0.7 else 0)
@@ -279,7 +310,25 @@ class BabyAgentV2(BaseAgent):
             success = self.move(Config.AGENT_SPEED, 0, world)
             msg = "Moving right" if success else "Blocked moving right"
         elif action == 'eat':
-            success, msg = self.eat(world)
+            # Verificar si hay comida cerca antes de intentar comer
+            from core.constants import ObjectType
+            closest_food = None
+            min_dist = float('inf')
+            agent_pos = self.get_position()
+            
+            for obj in world.objects:
+                if obj.type == ObjectType.APPLE:
+                    dist = obj.distance_to(agent_pos[0], agent_pos[1])
+                    if dist < min_dist:
+                        min_dist = dist
+                        closest_food = obj
+            
+            # Si la comida está lejos, navegar hacia ella en lugar de intentar comer
+            if closest_food is None or min_dist > 50:
+                success, msg = self._navigate_towards('apple', world)
+            else:
+                # Está lo suficientemente cerca, intentar comer
+                success, msg = self.eat(world)
         elif action == 'drink':
             success, msg = self.drink(world)
         elif action == 'rest':
@@ -292,6 +341,13 @@ class BabyAgentV2(BaseAgent):
             dy = random.uniform(-Config.AGENT_SPEED, Config.AGENT_SPEED)
             success = self.move(dx, dy, world)
             msg = f"Exploring ({dx:.1f}, {dy:.1f})"
+        # Acciones de navegación hacia objetos
+        elif action == 'navigate_to_food':
+            success, msg = self._navigate_towards('apple', world)
+        elif action == 'navigate_to_bed':
+            success, msg = self._navigate_towards('bed', world)
+        elif action == 'navigate_to_water':
+            success, msg = self._navigate_towards('water', world)
         else:
             success = False
             msg = f"Unknown action: {action}"
@@ -354,7 +410,73 @@ class BabyAgentV2(BaseAgent):
         self.previous_energy = self.energy
 
         return success, msg, reward
-    
+
+    def _navigate_towards(self, object_type: str, world) -> Tuple[bool, str]:
+        """Mueve al agente hacia el objeto más cercano del tipo especificado"""
+        # Necesitamos acceder a los objetos del mundo
+        # Usar la percepción visual para encontrar objetos
+        from core.constants import ObjectType
+        
+        type_map = {
+            'apple': ObjectType.APPLE,
+            'bed': ObjectType.BED,
+            'water': ObjectType.WATER,
+            'fire': ObjectType.FIRE,
+        }
+        
+        target_type = type_map.get(object_type)
+        if not target_type:
+            return False, f"Unknown object type: {object_type}"
+        
+        # Encontrar el objeto más cercano del tipo especificado
+        closest_obj = None
+        min_distance = float('inf')
+        agent_pos = self.get_position()
+        
+        for obj in world.objects:
+            if obj.type == target_type:
+                dist = obj.distance_to(agent_pos[0], agent_pos[1])
+                if dist < min_distance:
+                    min_distance = dist
+                    closest_obj = obj
+        
+        if closest_obj is None:
+            return False, f"No {object_type} found in world"
+        
+        # Calcular dirección hacia el objeto
+        obj_pos = closest_obj.get_position()
+        dx = obj_pos[0] - agent_pos[0]
+        dy = obj_pos[1] - agent_pos[1]
+        
+        # Normalizar y aplicar velocidad (aumentada para navegación)
+        distance = np.sqrt(dx**2 + dy**2)
+        if distance > 0:
+            # Usar velocidad aumentado para navegación (3x velocidad normal)
+            navigation_speed = Config.AGENT_SPEED * 3
+            dx = (dx / distance) * navigation_speed
+            dy = (dy / distance) * navigation_speed
+        else:
+            # Ya estamos en la posición del objeto, intentar comer
+            if object_type == 'apple':
+                success, msg = self.eat(world)
+                return success, msg
+            elif object_type == 'water':
+                success, msg = self.drink(world)
+                return success, msg
+            elif object_type == 'bed':
+                success, msg = self.rest(world)
+                return success, msg
+        
+        # Mover hacia el objeto
+        success = self.move(dx, dy, world)
+        
+        if success:
+            msg = f"Moving toward {object_type} (dist: {min_distance:.0f}px)"
+        else:
+            msg = f"Blocked moving toward {object_type}"
+        
+        return success, msg
+
     def _calculate_reward(self, action: str, success: bool, msg: str) -> float:
         """Calcula recompensa basada en acción y resultado con prioridad en supervivencia"""
         reward = 0.0

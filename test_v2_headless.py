@@ -16,6 +16,17 @@ class MockPygame:
     class Rect:
         def __init__(self, x, y, w, h):
             self.x, self.y, self.w, self.h = x, y, w, h
+            self.left = x
+            self.top = y
+            self.right = x + w
+            self.bottom = y + h
+        
+        def colliderect(self, other):
+            """Check if this rect collides with another rect."""
+            return not (self.right < other.left or 
+                       self.left > other.right or 
+                       self.bottom < other.top or 
+                       self.top > other.bottom)
     QUIT = 12
     KEYDOWN = 2
     MOUSEBUTTONDOWN = 4

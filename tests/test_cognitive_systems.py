@@ -134,23 +134,24 @@ class TestCognitiveSystems(unittest.TestCase):
     def test_integrated_agent(self):
         """Test de integración del agente completo"""
         from agents.baby_agent_v2 import BabyAgentV2
-        
+        from core.config import Config
+
         # Crear agente
         agent = BabyAgentV2(100, 100, "TestAgent")
-        
+
         # Verificar que todos los sistemas se inicializaron
         self.assertIsNotNone(agent.episodic_memory)
         self.assertIsNotNone(agent.semantic_memory)
         self.assertIsNotNone(agent.working_memory)
         self.assertIsNotNone(agent.q_learning)
         self.assertIsNotNone(agent.curiosity_module)
-        
-        # Verificar estado inicial
+
+        # Verificar estado inicial (usar valores de configuración)
         stats = agent.get_cognitive_statistics()
         self.assertEqual(stats['agent']['age'], 0)
-        self.assertEqual(stats['agent']['hunger'], 0)
-        self.assertEqual(stats['agent']['energy'], 100)
-        
+        self.assertEqual(stats['agent']['hunger'], Config.AGENT_START_HUNGER)
+        self.assertEqual(stats['agent']['energy'], Config.AGENT_START_ENERGY)
+
         # Verificar que hay conceptos innatos
         self.assertGreater(stats['semantic_memory']['total_concepts'], 0)
 

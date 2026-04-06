@@ -92,40 +92,44 @@ class BaseAgent:
     
     def eat(self, world):
         """Intenta comer objetos comestibles cercanos"""
-        nearby_objects = world.get_nearby_objects(self.get_position(), self.size * 1.5)
-        
+        # Aumentar radio de búsqueda para facilitar comer
+        search_radius = max(self.size * 3, 50)  # Mínimo 50px
+        nearby_objects = world.get_nearby_objects(self.get_position(), search_radius)
+
         for obj in nearby_objects:
             if obj.properties.get('edible', False):
                 # Comer el objeto
                 energy_gain = obj.properties.get('energy_value', 0)
                 self.energy = min(100, self.energy + energy_gain)
                 self.hunger = max(0, self.hunger - 30)  # Reducir menos hambre
-                
+
                 # Estadísticas
                 if obj.type == ObjectType.APPLE:
                     self.stats['apples_eaten'] += 1
-                
+
                 # Eliminar objeto del mundo
                 world.remove_object(obj)
                 return True, f"Ate {obj.type.value}, +{energy_gain} energy"
-        
+
         return False, "No edible objects nearby"
     
     def drink(self, world):
         """Intenta beber agua cercana"""
-        nearby_objects = world.get_nearby_objects(self.get_position(), self.size * 1.5)
-        
+        search_radius = max(self.size * 3, 50)  # Mínimo 50px
+        nearby_objects = world.get_nearby_objects(self.get_position(), search_radius)
+
         for obj in nearby_objects:
             if obj.properties.get('drinkable', False):
                 # Beber agua (reduce hambre temporalmente)
                 self.hunger = max(0, self.hunger - 10)  # Reducir menos hambre
                 return True, "Drank water"
-        
+
         return False, "No water nearby"
-    
+
     def rest(self, world):
         """Descansa si está en un lugar apropiado"""
-        nearby_objects = world.get_nearby_objects(self.get_position(), self.size * 1.5)
+        search_radius = max(self.size * 3, 50)  # Mínimo 50px
+        nearby_objects = world.get_nearby_objects(self.get_position(), search_radius)
         
         for obj in nearby_objects:
             if obj.properties.get('resting_spot', False):

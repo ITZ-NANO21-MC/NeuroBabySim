@@ -8,18 +8,23 @@ import math
 class QLearning:
     """Implementación de Q-learning para aprendizaje por refuerzo"""
     
-    def __init__(self, state_size: int, action_space: List[str], 
+    def __init__(self, state_size: int, action_space: List[str],
                  learning_rate: float = 0.1, discount_factor: float = 0.95,
                  exploration_rate: float = 0.3):
         self.state_size = state_size
         self.action_space = action_space
         self.learning_rate = learning_rate
         self.discount_factor = discount_factor
+        self.initial_exploration_rate = exploration_rate
         self.exploration_rate = exploration_rate
         
+        # Parámetros para decaimiento de exploración
+        self.exploration_decay_rate = 0.9995  # Decae 0.05% por actualización
+        self.min_exploration_rate = 0.05  # Mínimo 5% de exploración
+
         # Tabla Q: estado -> acción -> valor Q
         self.q_table = defaultdict(lambda: np.zeros(len(action_space)))
-        
+
         # Estadísticas de aprendizaje
         self.learning_stats = {
             'updates': 0,
@@ -29,7 +34,7 @@ class QLearning:
             'recent_rewards': [],
             'convergence': 0.0
         }
-        
+
         # Memoria de experiencias recientes para replay
         self.recent_experiences = []
         self.max_experiences = 1000
@@ -56,44 +61,54 @@ class QLearning:
         
         return action_idx, self.action_space[action_idx], is_exploration
     
-    def learn(self, state: Tuple, action_idx: int, 
+    def learn(self, state: Tuple, action_idx: int,
               reward: float, next_state: Tuple, done: bool):
         """Actualiza la Q-table usando la ecuación de Bellman"""
         state_key = self._state_to_key(state)
         next_state_key = self._state_to_key(next_state)
-        
+
         # Inicializar estados nuevos
         if state_key not in self.q_table:
             self.q_table[state_key] = np.random.uniform(-0.1, 0.1, len(self.action_space))
         if next_state_key not in self.q_table:
             self.q_table[next_state_key] = np.random.uniform(-0.1, 0.1, len(self.action_space))
-        
+
         # Q-learning update
         current_q = self.q_table[state_key][action_idx]
-        
+
         if done:
             target = reward
         else:
             target = reward + self.discount_factor * np.max(self.q_table[next_state_key])
-        
+
         # Actualizar valor Q
         new_q = current_q + self.learning_rate * (target - current_q)
         self.q_table[state_key][action_idx] = new_q
-        
+
         # Actualizar estadísticas
         self.learning_stats['updates'] += 1
         self.learning_stats['total_reward'] += reward
-        
+
         # Guardar experiencia para replay
         experience = (state, action_idx, reward, next_state, done)
         self.recent_experiences.append(experience)
         if len(self.recent_experiences) > self.max_experiences:
             self.recent_experiences.pop(0)
-        
+
+        # Aplicar decaimiento a la tasa de exploración
+        self._decay_exploration_rate()
+
         # Calcular convergencia (variación en valores Q)
         self._update_convergence()
-        
+
         return new_q - current_q  # Delta Q
+
+    def _decay_exploration_rate(self):
+        """Aplica decaimiento exponencial a la tasa de exploración"""
+        self.exploration_rate = max(
+            self.min_exploration_rate,
+            self.exploration_rate * self.exploration_decay_rate
+        )
     
     def experience_replay(self, batch_size: int = 32):
         """Replay de experiencias pasadas para mejorar aprendizaje"""
@@ -188,11 +203,13 @@ class QLearning:
         # Calcular tasa de éxito reciente
         recent_rewards = [exp[2] for exp in self.recent_experiences[-100:]]
         success_rate = sum(1 for r in recent_rewards if r > 0) / len(recent_rewards) if recent_rewards else 0
-        
+
         return {
             'q_table_size': len(self.q_table),
             'total_updates': self.learning_stats['updates'],
             'exploration_rate': self.exploration_rate,
+            'initial_exploration_rate': self.initial_exploration_rate,
+            'min_exploration_rate': self.min_exploration_rate,
             'exploration_count': self.learning_stats['explorations'],
             'exploitation_count': self.learning_stats['exploitations'],
             'total_reward': self.learning_stats['total_reward'],

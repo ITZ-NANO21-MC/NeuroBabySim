@@ -356,38 +356,105 @@ class BabyAgentV2(BaseAgent):
         return success, msg, reward
     
     def _calculate_reward(self, action: str, success: bool, msg: str) -> float:
-        """Calcula recompensa basada en acción y resultado"""
+        """Calcula recompensa basada en acción y resultado con prioridad en supervivencia"""
         reward = 0.0
+
+        # ============================================================
+        # RECOMPENSAS CRÍTICAS DE SUPERVIVENCIA (alta prioridad)
+        # ============================================================
         
-        # Recompensas por acciones específicas
-        if action == 'eat' and success:
-            if 'Ate' in msg:
-                reward += 1.0  # Recompensa por comer
-                if 'apple' in msg.lower():
-                    reward += 0.5  # Bonus por comer manzana
-        elif action == 'drink' and success:
-            reward += 0.3  # Recompensa por beber
-        elif action == 'rest' and success:
-            reward += 0.2  # Recompensa por descansar
-        elif action == 'cry':
-            reward -= 0.1  # Costo por llorar (consume energía)
-        
-        # Recompensa por reducir necesidades
-        if self.hunger < 30 and self.previous_hunger >= 30:
-            reward += 0.5  # Bonus por reducir hambre
-        if self.energy > 70 and self.previous_energy <= 70:
-            reward += 0.3  # Bonus por recuperar energía
-        
-        # Castigo por necesidades altas
+        # Estado de hambre extrema: recompensar COMER masivamente
         if self.hunger > 80:
-            reward -= 0.1  # Castigo por hambre extrema
+            if action == 'eat' and success:
+                reward += 10.0  # Recompensa MASSIVA por comer cuando se muere de hambre
+                if 'Ate' in msg and 'apple' in msg.lower():
+                    reward += 5.0  # Bonus extra por comer manzana exitosamente
+            elif action == 'eat' and not success:
+                reward -= 3.0  # Fuerte penalización por intentar comer y fallar con hambre extrema
+            elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
+                reward -= 1.0  # Penalización fuerte por vagar cuando se muere de hambre
+            elif action == 'rest':
+                reward -= 0.5  # Descansar no ayuda con hambre extrema
+        # Estado de hambre alta: aún priorizar comer
+        elif self.hunger > 60:
+            if action == 'eat' and success:
+                reward += 5.0  # Recompensa alta por comer
+            elif action == 'eat' and not success:
+                reward -= 1.5  # Penalización por fallar al comer
+            elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
+                reward -= 0.3  # Penalización moderada por vagar
+
+        # Estado de energía crítica: recompensar DESCANSAR masivamente
         if self.energy < 20:
-            reward -= 0.2  # Castigo por energía baja
+            if action == 'rest' and success:
+                reward += 10.0  # Recompensa MASSIVA por descansar cuando energía crítica
+            elif action == 'rest' and not success:
+                reward -= 2.0  # Penalización por intentar descansar y fallar
+            elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
+                reward -= 0.8  # Penalización por moverse con energía crítica
+            elif action == 'eat':
+                reward += 0.5  # Comer aún ayuda un poco con energía
+        # Estado de energía baja: aún priorizar descansar
+        elif self.energy < 40:
+            if action == 'rest' and success:
+                reward += 4.0  # Recompensa alta por descansar
+            elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
+                reward -= 0.3  # Penalización moderada por moverse
+
+        # ============================================================
+        # RECOMPENSAS NORMALES (cuando no hay危机)
+        # ============================================================
+        if self.hunger <= 60 and self.energy >= 40:
+            if action == 'eat' and success:
+                if 'Ate' in msg:
+                    reward += 2.0  # Recompensa normal por comer
+                    if 'apple' in msg.lower():
+                        reward += 0.5  # Bonus por comer manzana
+                else:
+                    reward += 0.3  # Comió pero no fue ideal
+            elif action == 'eat' and not success:
+                reward -= 0.2  # Penalización leve por intentar comer sin éxito
+            elif action == 'drink' and success:
+                reward += 1.0  # Recompensa por beber
+            elif action == 'rest' and success:
+                reward += 1.0  # Recompensa por descansar
+            elif action == 'cry':
+                reward -= 0.2  # Costo por llorar (consume energía)
+            elif action == 'explore' and success:
+                reward += 0.1  # Pequeña recompensa por explorar cuando está bien
+
+        # ============================================================
+        # BONIFICACIONES POR MEJORA DE NECESIDADES
+        # ============================================================
+        hunger_delta = self.previous_hunger - self.hunger  # positivo = comió
+        energy_delta = self.energy - self.previous_energy  # positivo = descansó
+
+        # Bonus proporcional a reducción de hambre (más fuerte que antes)
+        if hunger_delta > 0:
+            reward += 2.0 * (hunger_delta / 10.0)  # Antes era 1.0
         
-        # Castigo por acciones fallidas
+        # Bonus proporcional a recuperación de energía (más fuerte que antes)
+        if energy_delta > 0:
+            reward += 1.0 * (energy_delta / 10.0)  # Antes era 0.5
+
+        # Penalización por empeorar necesidades
+        if hunger_delta < -2:  # hambre aumentó significativamente
+            reward -= 0.5 * (abs(hunger_delta) / 10.0)
+        if energy_delta < -2:  # energía disminuyó significativamente
+            reward -= 0.3 * (abs(energy_delta) / 10.0)
+
+        # ============================================================
+        # PENALIZACIONES ADICIONALES
+        # ============================================================
+        
+        # Castigo por acciones fallidas (aumentado)
         if not success:
-            reward -= 0.05
-        
+            reward -= 0.3  # Antes era -0.1
+
+        # Micro-recompensa por supervivencia estable
+        if self.hunger < 60 and self.energy > 40:
+            reward += 0.05  # Antes era 0.02, y umbral más relajado
+
         return reward
     
     def _get_current_state_dict(self) -> Dict:

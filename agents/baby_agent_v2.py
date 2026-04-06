@@ -57,12 +57,14 @@ class BabyAgentV2(BaseAgent):
         self.visual_perception = VisualPerception(fov_radius=150.0, resolution=8)
         self.interoception = InteroceptivePerception()
         
-        # Espacio de acciones ampliado con navegación
+        # Espacio de acciones ampliado con navegación y evasión de peligro
         action_space = [
             'move_up', 'move_down', 'move_left', 'move_right',
             'eat', 'drink', 'rest', 'cry', 'explore',
             # Acciones de navegación hacia objetos
-            'navigate_to_food', 'navigate_to_bed', 'navigate_to_water'
+            'navigate_to_food', 'navigate_to_bed', 'navigate_to_water',
+            # Acción de evasión de peligro
+            'navigate_away_danger'
         ]
         
         # Sistemas de aprendizaje
@@ -90,14 +92,33 @@ class BabyAgentV2(BaseAgent):
     def perceive(self, world_objects: List) -> Dict:
         """Procesa percepciones del entorno usando sistemas cognitivos"""
         perception = {}
-        
+
         # Percepción visual
         visual_perception = self.visual_perception.perceive(
             self.get_position(),
             world_objects
         )
         perception['visual'] = visual_perception
-        
+
+        # Rastrear distancia al fuego más cercano para recompensas
+        from core.constants import ObjectType
+        agent_pos = self.get_position()
+        min_fire_dist = float('inf')
+        for obj_data in visual_perception.get('raw_objects', []):
+            if obj_data.get('type') == ObjectType.FIRE:
+                if obj_data['distance'] < min_fire_dist:
+                    min_fire_dist = obj_data['distance']
+        # Si no hay fuego visible en percepción, buscar en todos los objetos
+        if min_fire_dist == float('inf'):
+            for obj in world_objects:
+                if isinstance(obj, dict) and obj.get('type') == ObjectType.FIRE:
+                    from core.constants import ObjectType
+                    obj_pos = obj.get('position', (0, 0))
+                    dist = ((obj_pos[0] - agent_pos[0])**2 + (obj_pos[1] - agent_pos[1])**2)**0.5
+                    if dist < min_fire_dist:
+                        min_fire_dist = dist
+        self._last_fire_distance = min_fire_dist
+
         # Percepción interna (interocepción)
         internal_state = {
             'hunger': self.hunger,
@@ -330,7 +351,25 @@ class BabyAgentV2(BaseAgent):
                 # Está lo suficientemente cerca, intentar comer
                 success, msg = self.eat(world)
         elif action == 'drink':
-            success, msg = self.drink(world)
+            # Smart drink: verificar si hay agua cerca antes de intentar beber
+            from core.constants import ObjectType
+            closest_water = None
+            min_dist = float('inf')
+            agent_pos = self.get_position()
+
+            for obj in world.objects:
+                if obj.type == ObjectType.WATER:
+                    dist = obj.distance_to(agent_pos[0], agent_pos[1])
+                    if dist < min_dist:
+                        min_dist = dist
+                        closest_water = obj
+
+            # Si el agua está lejos, navegar hacia ella
+            if closest_water is None or min_dist > 50:
+                success, msg = self._navigate_towards('water', world)
+            else:
+                # Está lo suficientemente cerca, intentar beber
+                success, msg = self.drink(world)
         elif action == 'rest':
             success, msg = self.rest(world)
         elif action == 'cry':
@@ -348,6 +387,8 @@ class BabyAgentV2(BaseAgent):
             success, msg = self._navigate_towards('bed', world)
         elif action == 'navigate_to_water':
             success, msg = self._navigate_towards('water', world)
+        elif action == 'navigate_away_danger':
+            success, msg = self._navigate_away_from('fire', world)
         else:
             success = False
             msg = f"Unknown action: {action}"
@@ -360,7 +401,9 @@ class BabyAgentV2(BaseAgent):
             curiosity_bonus = self.curiosity_module.get_exploration_bonus(
                 self._get_current_state_dict()
             )
-            reward += curiosity_bonus
+            # Bonus adicional por estar cerca de obstáculos
+            obstacle_bonus = self._get_obstacle_curiosity_bonus(world)
+            reward += curiosity_bonus + obstacle_bonus
         
         # Aprender si hay estado previo
         if (self.previous_state is not None and 
@@ -477,6 +520,80 @@ class BabyAgentV2(BaseAgent):
         
         return success, msg
 
+    def _navigate_away_from(self, object_type: str, world) -> Tuple[bool, str]:
+        """Mueve al agente en dirección opuesta al objeto más cercano del tipo especificado (peligro)."""
+        from core.constants import ObjectType
+
+        type_map = {
+            'fire': ObjectType.FIRE,
+        }
+
+        target_type = type_map.get(object_type)
+        if not target_type:
+            return False, f"Unknown danger type: {object_type}"
+
+        # Encontrar el objeto peligroso más cercano
+        closest_danger = None
+        min_distance = float('inf')
+        agent_pos = self.get_position()
+
+        for obj in world.objects:
+            if obj.type == target_type:
+                dist = obj.distance_to(agent_pos[0], agent_pos[1])
+                if dist < min_distance:
+                    min_distance = dist
+                    closest_danger = obj
+
+        if closest_danger is None:
+            return False, f"No {object_type} found, safe"
+
+        # Si el peligro está lejos, no necesita acción de escape
+        if min_distance > 150:
+            return False, f"{object_type} is far away ({min_distance:.0f}px)"
+
+        # Calcular dirección OPUESTA al peligro
+        danger_pos = closest_danger.get_position()
+        dx = agent_pos[0] - danger_pos[0]  # Invertido: alejarse del peligro
+        dy = agent_pos[1] - danger_pos[1]
+
+        # Normalizar y aplicar velocidad (2x para escape rápido)
+        distance = np.sqrt(dx**2 + dy**2)
+        if distance > 0:
+            escape_speed = Config.AGENT_SPEED * 2
+            dx = (dx / distance) * escape_speed
+            dy = (dy / distance) * escape_speed
+        else:
+            # Está exactamente en el mismo lugar que el peligro - mover aleatoriamente
+            dx = random.uniform(-Config.AGENT_SPEED * 2, Config.AGENT_SPEED * 2)
+            dy = random.uniform(-Config.AGENT_SPEED * 2, Config.AGENT_SPEED * 2)
+            return self.move(dx, dy, world)
+
+        success = self.move(dx, dy, world)
+        if success:
+            msg = f"Escaping from {object_type}! (was {min_distance:.0f}px away)"
+        else:
+            msg = f"Blocked escaping from {object_type}!"
+
+        return success, msg
+
+    def _get_obstacle_curiosity_bonus(self, world) -> float:
+        """Calcula bonus de curiosidad por explorar cerca de obstáculos (tree/rock)."""
+        from core.constants import ObjectType
+
+        agent_pos = self.get_position()
+        curiosity_bonus = 0.0
+
+        # Buscar obstáculos cercanos
+        for obj in world.objects:
+            if obj.type in (ObjectType.TREE, ObjectType.ROCK):
+                dist = obj.distance_to(agent_pos[0], agent_pos[1])
+                if dist < 80:  # Dentro de 80px
+                    # Bonus proporcional a cercanía (más cerca = más bonus)
+                    proximity_factor = max(0, 1.0 - dist / 80)
+                    curiosity_bonus += 0.5 * proximity_factor
+
+        return min(curiosity_bonus, 2.0)  # Máximo 2.0 de bonus
+
     def _calculate_reward(self, action: str, success: bool, msg: str) -> float:
         """Calcula recompensa basada en acción y resultado con prioridad en supervivencia"""
         reward = 0.0
@@ -522,6 +639,27 @@ class BabyAgentV2(BaseAgent):
                 reward += 4.0  # Recompensa alta por descansar
             elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
                 reward -= 0.3  # Penalización moderada por moverse
+
+        # ============================================================
+        # PENALIZACIÓN POR PELIGRO (fuego cercano)
+        # Se usa self._last_fire_distance que se actualiza en perceive()
+        # ============================================================
+        fire_dist = getattr(self, '_last_fire_distance', float('inf'))
+
+        # Penalización fuerte por estar cerca del fuego
+        if fire_dist < 30:
+            reward -= 5.0  # Peligro inminente
+        elif fire_dist < 60:
+            reward -= 2.0  # Muy cerca del fuego
+        elif fire_dist < 100:
+            reward -= 0.5  # Fuego visible pero no amenazante
+
+        # Recompensar escapar del peligro
+        if action == 'navigate_away_danger' and success:
+            if fire_dist < 60:
+                reward += 8.0  # Gran recompensa por escapar del peligro cercano
+            elif fire_dist < 150:
+                reward += 2.0  # Recompensa moderada por alejarse
 
         # ============================================================
         # RECOMPENSAS NORMALES (cuando no hay危机)

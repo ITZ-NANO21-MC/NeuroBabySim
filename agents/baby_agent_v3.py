@@ -52,6 +52,16 @@ class BabyAgentV3(BabyAgentV2):
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
 
+        # Sprint 3.1: Modificador de velocidad por emoción (arousal)
+        self._speed_modifier = 1.0
+
+    def move(self, dx: float, dy: float, world) -> bool:
+        """Mover agente con velocidad modulada por emoción."""
+        # Aplicar modificador de velocidad emocional
+        modified_dx = dx * self._speed_modifier
+        modified_dy = dy * self._speed_modifier
+        return super().move(modified_dx, modified_dy, world)
+
     def perceive(self, world_objects: List, other_agents: Optional[List] = None) -> Dict:
         """Percepcion extendida con sensores sociales."""
         # Percepcion del mundo (heredada de V2)
@@ -110,11 +120,20 @@ class BabyAgentV3(BabyAgentV2):
         return perception
 
     def choose_action(self, perception: Dict) -> Tuple[str, Dict]:
-        """Elige acción con posibilidad de imitación activa.
+        """Elige acción con posibilidad de imitación activa y modulación emocional.
 
         Si hay observaciones sociales suficientes, hay una probabilidad de
         imitar la mejor acción observada en lugar de usar Q-learning.
+
+        Sprint 3.4: La tasa de exploración (epsilon) se modula por emoción:
+        - Fear: reduce exploración 60% (modificador 0.4)
+        - Curiosity: aumenta exploración 30% (modificador 1.3)
         """
+        # Sprint 3.4: Modular exploration rate based on current emotion
+        emotion_modifier = self.emotional_machine.get_exploration_modifier()
+        base_exploration = self.learning_params['exploration_rate']
+        self.q_learning.exploration_rate = base_exploration * emotion_modifier
+
         # Intentar imitación activa si hay suficientes observaciones
         if (len(self.observed_actions) >= 5 and
                 random.random() < self.imitation_probability):
@@ -175,6 +194,9 @@ class BabyAgentV3(BabyAgentV2):
         # Actualizar estado emocional basado en recompensa y contexto
         emotion_context = self._build_emotion_context()
         self.emotional_machine.update(reward, emotion_context)
+
+        # Sprint 3.1: Aplicar modificador de velocidad por emoción (arousal)
+        self._speed_modifier = self.emotional_machine.get_movement_modifier()
 
         # Aplicar bonus social SOLO si la accion tiene valor de imitacion positivo y threshold suficiente
         social_bonus = 0.0

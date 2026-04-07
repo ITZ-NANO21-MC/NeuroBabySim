@@ -186,3 +186,30 @@ class StrangerAgent(BaseAgent):
         self.recent_positions.append((self.x, self.y))
         if len(self.recent_positions) > self.max_history:
             self.recent_positions.pop(0)
+
+    # Sprint 3.2: Emotional display for UI rendering
+    def get_emotion_display_info(self) -> Dict:
+        """Obtiene información de emoción para renderizado en UI."""
+        return self.emotional_expression.get_display_info(self.emotional_machine.state)
+
+    # Sprint 3.3: Emotional contagion
+    def apply_emotional_contagion(self, other_agents: List):
+        """Aplica contagio emocional de agentes cercanos."""
+        from cognition.social.emotional_engine import EmotionalContagion
+        import numpy as np
+
+        contagion = EmotionalContagion(max_distance=150.0)
+        for agent in other_agents:
+            if not hasattr(agent, 'emotional_machine'):
+                continue
+            dist = np.sqrt((agent.x - self.x) ** 2 + (agent.y - self.y) ** 2)
+            if dist > contagion.max_distance:
+                continue
+
+            source_emotion = agent.emotional_machine.state
+            source_role = getattr(agent, 'role', 'unknown')
+            receiver_role = getattr(self, 'role', 'stranger')
+
+            contagion.apply_contagion(
+                self.emotional_machine, source_emotion, source_role, receiver_role, dist
+            )

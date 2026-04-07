@@ -30,15 +30,15 @@ class Config:
     AGENT_START_POSITION = (400, 300)
     AGENT_START_ENERGY = 100
     AGENT_START_HUNGER = 30  # Empezar con hambre moderada
-    AGENT_METABOLISM = 0.03  # Energía perdida por tick (REDUCIDO de 0.05)
-    AGENT_HUNGER_RATE = 0.08  # Hambre ganada por tick (REDUCIDO de 0.15)
-    AGENT_MOVE_COST = 0.005  # Energía para moverse (REDUCIDO de 0.01)
+    AGENT_METABOLISM = 0.02  # Energía perdida por tick (REDUCIDO de 0.05 → 0.03 → 0.02)
+    AGENT_HUNGER_RATE = 0.05  # Hambre ganada por tick (REDUCIDO de 0.15 → 0.08 → 0.05)
+    AGENT_MOVE_COST = 0.003  # Energía para moverse (REDUCIDO de 0.01 → 0.005 → 0.003)
     AGENT_SPEED = 2.5
     
     # Objetos del mundo
     OBJECT_ENERGY_VALUES = {
-        'apple': 30,
-        'water': 15,
+        'apple': 40,   # AUMENTADO de 30 a 40 — más energía por comida
+        'water': 20,   # AUMENTADO de 15 a 20 — más hidratación
     }
     
     # UI

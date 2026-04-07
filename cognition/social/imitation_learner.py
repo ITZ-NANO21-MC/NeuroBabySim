@@ -34,6 +34,9 @@ class ImitationLearner:
         self.valid_imitation_actions = {
             'move_up', 'move_down', 'move_left', 'move_right',
             'eat', 'drink', 'rest', 'explore',
+            'seek_food', 'navigate_to_food', 'navigate_to_water',
+            'navigate_to_bed', 'navigate_away_danger',
+            'cry',
         }
 
         # Consistencia por acción: cuántas veces se observó la acción en estado similar
@@ -49,17 +52,22 @@ class ImitationLearner:
                         state_context: Optional[Dict] = None):
         """Registra una observación de otro agente.
 
-        Solo registra acciones que estan en el action space valido.
+        Si reward es 0.0 (desconocida), estima una recompensa basada en
+        el contexto observado (hambre del modelo + tipo de acción).
 
         Args:
             model_role: Rol del agente observado ('caregiver', 'peer', etc.)
             action: Acción que realizó el modelo
-            reward: Recompensa que obtuvo el modelo
-            state_context: Contexto del estado (opcional)
+            reward: Recompensa que obtuvo el modelo (0.0 si desconocida)
+            state_context: Contexto del estado (hunger, energy, distance, etc.)
         """
         # Filtrar acciones que no son imitables
         if action not in self.valid_imitation_actions:
             return
+
+        # Estimar recompensa si es desconocida
+        if reward == 0.0:
+            reward = self._estimate_observed_reward(model_role, action, state_context)
 
         observation = {
             'model_role': model_role,
@@ -78,6 +86,58 @@ class ImitationLearner:
         self.action_consistency[action] += 1
         if reward > 0:
             self.action_success_count[action] += 1
+
+    def _estimate_observed_reward(self, model_role: str, action: str,
+                                   state_context: Optional[Dict]) -> float:
+        """Estima la recompensa de una acción observada basada en contexto.
+
+        Cuando no conocemos la recompensa real del modelo, inferimos cuánto
+        beneficio obtuvo según su rol, acción y estado aparente.
+
+        Returns:
+            Recompensa estimada (0.0 a 2.0)
+        """
+        context = state_context or {}
+        estimated = 0.0
+
+        # Acciones de supervivencia: alta recompensa inherente
+        if action in ('eat', 'seek_food', 'navigate_to_food'):
+            estimated = 1.5  # Comer siempre es valioso
+            # Bonus si el modelo parece tener hambre (motivación)
+            model_hunger = context.get('model_hunger', 50)
+            if model_hunger > 60:
+                estimated += 0.5  # Más valioso si tenía hambre
+            # Caregiver comiendo para enseñar: bonus de confianza
+            if model_role == 'caregiver':
+                estimated *= self.trust_by_role.get(model_role, 0.5)
+
+        elif action in ('drink', 'navigate_to_water'):
+            estimated = 1.0
+
+        elif action == 'rest':
+            estimated = 0.8
+            model_energy = context.get('model_energy', 80)
+            if model_energy < 40:
+                estimated += 0.5
+
+        elif action == 'navigate_away_danger':
+            estimated = 1.2  # Evitar peligro es valioso
+
+        elif action == 'explore':
+            estimated = 0.2  # Exploración tiene bajo reward inmediato
+
+        elif action in ('move_up', 'move_down', 'move_left', 'move_right'):
+            estimated = 0.05  # Movimiento básico tiene bajo valor
+
+        elif action == 'cry':
+            estimated = 0.3  # Comunicación básica
+
+        # Penalizar acciones fallidas (distancia muy grande sugiere fallo)
+        distance = context.get('distance', 100)
+        if distance > 180:
+            estimated *= 0.3  # Probablemente no logró el objetivo
+
+        return max(0.0, min(3.0, estimated))
 
     def calculate_imitation_value(self, model_role: str, action: str) -> float:
         """Calcula el valor de imitación para una acción de un modelo.
@@ -139,19 +199,63 @@ class ImitationLearner:
         return 0.0
 
     def should_imitate(self, model_role: str, action: str,
-                       threshold: float = 0.2) -> bool:
+                       threshold: float = 0.1) -> bool:
         """Decide si debe imitar una acción observada.
 
         Args:
             model_role: Rol del modelo observado
             action: Acción observada
-            threshold: Umbral mínimo de valor de imitación
+            threshold: Umbral mínimo de valor de imitación (REDUCIDO de 0.2 a 0.1)
 
         Returns:
             True si debe imitar, False en caso contrario
         """
         imitation_value = self.calculate_imitation_value(model_role, action)
         return imitation_value > threshold
+
+    def get_best_imitation_action(self, model_role: str = None,
+                                   min_observations: int = 3) -> Optional[str]:
+        """Devuelve la mejor acción para imitar basada en observaciones.
+
+        Busca la acción con mayor valor de imitación entre las que han sido
+        observadas al menos `min_observations` veces.
+
+        Args:
+            model_role: Si especificado, solo considerar acciones de este rol
+            min_observations: Mínimo de observaciones para considerar una acción
+
+        Returns:
+            Nombre de la mejor acción o None si no hay suficientes datos
+        """
+        if not self.observations:
+            return None
+
+        # Filtrar observaciones por rol si es necesario
+        relevant_obs = self.observations
+        if model_role:
+            relevant_obs = [o for o in self.observations if o['model_role'] == model_role]
+
+        if not relevant_obs:
+            return None
+
+        # Calcular valor de imitación para cada acción observada
+        action_values = {}
+        action_counts = defaultdict(int)
+
+        for obs in relevant_obs:
+            action_counts[obs['action']] += 1
+
+        for action, count in action_counts.items():
+            if count >= min_observations:
+                value = self.calculate_imitation_value(model_role or 'caregiver', action)
+                if value > 0.05:  # Umbral mínimo bajo
+                    action_values[action] = value
+
+        if not action_values:
+            return None
+
+        # Devolver la acción con mayor valor
+        return max(action_values, key=action_values.get)
 
     def get_model_trust(self, model_role: str) -> float:
         """Obtiene el nivel de confianza en un rol de modelo."""

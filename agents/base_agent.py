@@ -101,7 +101,9 @@ class BaseAgent:
                 # Comer el objeto
                 energy_gain = obj.properties.get('energy_value', 0)
                 self.energy = min(100, self.energy + energy_gain)
-                self.hunger = max(0, self.hunger - 30)  # Reducir menos hambre
+                # Reducir hambre proporcional al valor energético (AUMENTADO)
+                hunger_reduction = energy_gain * 1.0  # 1:1 con energía (antes fijo 30)
+                self.hunger = max(0, self.hunger - hunger_reduction)
 
                 # Estadísticas
                 if obj.type == ObjectType.APPLE:
@@ -121,7 +123,8 @@ class BaseAgent:
         for obj in nearby_objects:
             if obj.properties.get('drinkable', False):
                 # Beber agua (reduce hambre temporalmente)
-                self.hunger = max(0, self.hunger - 10)  # Reducir menos hambre
+                hydration = obj.properties.get('hydration_value', 20)
+                self.hunger = max(0, self.hunger - hydration * 0.5)  # Agua reduce hambre parcialmente
                 return True, "Drank water"
 
         return False, "No water nearby"

@@ -49,6 +49,9 @@ class BabyAgentV3(BabyAgentV2):
         self.emotional_expression = EmotionalExpressionSystem()
         self.emotional_contagion = EmotionalContagion(max_distance=150.0)
 
+        # Probabilidad de imitación activa (aumenta con observaciones)
+        self.imitation_probability = 0.15  # 15% base chance de imitar
+
     def perceive(self, world_objects: List, other_agents: Optional[List] = None) -> Dict:
         """Percepcion extendida con sensores sociales."""
         # Percepcion del mundo (heredada de V2)
@@ -82,8 +85,12 @@ class BabyAgentV3(BabyAgentV2):
                 self.imitation_learner.add_observation(
                     model_role=sp.role,
                     action=sp.last_action,
-                    reward=0.0,  # Recompensa desconocida inicialmente
-                    state_context={'distance': sp.distance}
+                    reward=0.0,  # Recompensa desconocida, se estima automáticamente
+                    state_context={
+                        'distance': sp.distance,
+                        'model_hunger': sp.hunger,
+                        'model_energy': sp.energy,
+                    }
                 )
 
                 # Log de evento de observación social
@@ -101,6 +108,54 @@ class BabyAgentV3(BabyAgentV2):
             self.observed_actions = self.observed_actions[-self.max_observed_actions:]
 
         return perception
+
+    def choose_action(self, perception: Dict) -> Tuple[str, Dict]:
+        """Elige acción con posibilidad de imitación activa.
+
+        Si hay observaciones sociales suficientes, hay una probabilidad de
+        imitar la mejor acción observada en lugar de usar Q-learning.
+        """
+        # Intentar imitación activa si hay suficientes observaciones
+        if (len(self.observed_actions) >= 5 and
+                random.random() < self.imitation_probability):
+
+            # Buscar mejor acción para imitar del caregiver (máxima confianza)
+            best_action = self.imitation_learner.get_best_imitation_action(
+                model_role='caregiver', min_observations=2
+            )
+
+            # Si no hay buena acción de caregiver, intentar cualquier modelo
+            if best_action is None:
+                best_action = self.imitation_learner.get_best_imitation_action(
+                    min_observations=3
+                )
+
+            if best_action and best_action in self.q_learning.action_space:
+                # Log de decisión de imitación
+                self.social_logger.log_event(
+                    event_type=SocialEventType.SOCIAL_IMITATION,
+                    observer_name=self.name,
+                    model_name='active_imitation',
+                    model_role='caregiver',
+                    action=best_action,
+                    reward=0.0,
+                    details={'type': 'active_imitation'}
+                )
+
+                decision_info = {
+                    'action': best_action,
+                    'is_exploration': False,
+                    'is_imitation': True,
+                    'q_value': 0.0,
+                    'memory_influence': {'strength': 0, 'suggested_action': None},
+                    'similar_memories_count': 0,
+                    'curiosity_level': self.curiosity_module.current_curiosity,
+                    'state_features': perception.get('combined_state', ()),
+                }
+                return best_action, decision_info
+
+        # Delegar a V2 para decisión normal (Q-learning + memoria + curiosidad)
+        return super().choose_action(perception)
 
     def execute_action(self, action: str, world, other_agents: Optional[List] = None) -> Tuple[bool, str, float]:
         """Ejecuta accion (sobrescribe V2 para aceptar other_agents en perceive)."""
@@ -128,8 +183,8 @@ class BabyAgentV3(BabyAgentV2):
                 if obs['action'] == action:
                     model_role = obs['model_role']
                     imitation_value = self.imitation_learner.calculate_imitation_value(model_role, action)
-                    # Solo aplicar bonus si la imitacion tiene valor positivo significativo
-                    if imitation_value > 0.1:
+                    # Solo aplicar bonus si la imitacion tiene valor positivo (umbral reducido)
+                    if imitation_value > 0.05:
                         social_bonus = imitation_value * self.imitation_learner.social_bonus_multiplier
                     break
 
@@ -161,8 +216,8 @@ class BabyAgentV3(BabyAgentV2):
                 if obs['action'] == action:
                     model_role = obs['model_role']
                     imitation_value = self.imitation_learner.calculate_imitation_value(model_role, action)
-                    # Solo contar como imitacion si tiene valor positivo significativo
-                    if imitation_value > 0.1:
+                    # Solo contar como imitacion si tiene valor positivo (umbral reducido)
+                    if imitation_value > 0.05:
                         was_imitation = True
                         model_name = obs['model_id']
 

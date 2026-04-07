@@ -12,7 +12,7 @@ import json
 from datetime import datetime
 
 from core.config import Config
-from core.constants import ObjectType
+from core.constants import ObjectType, SocialEventType
 from world.environment import World
 from agents.population_manager import AgentPopulationManager
 from agents.baby_agent_v3 import BabyAgentV3
@@ -218,6 +218,21 @@ class NeuroBabySimulatorV3:
                 self.logger.log_cognitive_event(
                     self.tick_count, agent, action, reward, decision_info
                 )
+
+                # Log teaching events from caregiver
+                if hasattr(agent, 'social_logger') and hasattr(agent, 'social_perceptions'):
+                    for sp in getattr(agent, 'social_perceptions', []):
+                        if sp.role == 'caregiver' and getattr(agent, '_last_caregiver_action', None) != sp.last_action:
+                            agent.social_logger.log_event(
+                                event_type=SocialEventType.SOCIAL_TEACHING,
+                                observer_name=agent.name,
+                                model_name=sp.agent_id,
+                                model_role='caregiver',
+                                action=sp.last_action,
+                                reward=0.0,
+                                details={'teaching_demo': True}
+                            )
+                            agent._last_caregiver_action = sp.last_action
 
                 # Actualizar mensaje de accion en UI
                 full_msg = f"{agent.name}: {action_msg} (reward: {reward:.2f})"

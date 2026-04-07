@@ -20,7 +20,7 @@ class QLearning:
         
         # Parámetros para decaimiento de exploración
         self.exploration_decay_rate = 0.9995  # Decae 0.05% por actualización
-        self.min_exploration_rate = 0.05  # Mínimo 5% de exploración
+        self.min_exploration_rate = 0.10  # C3.5: AUMENTADO de 0.05 a 0.10 — más exploración
 
         # Tabla Q: estado -> acción -> valor Q
         self.q_table = defaultdict(lambda: np.zeros(len(action_space)))
@@ -38,6 +38,10 @@ class QLearning:
         # Memoria de experiencias recientes para replay
         self.recent_experiences = []
         self.max_experiences = 1000
+
+        # C3.7: Tracking para reset de Q-table cuando success_rate bajo prolongado
+        self.low_success_ticks = 0  # Cuántas actualizaciones consecutivas con success < 20%
+        self.low_success_threshold = 500  # Resetear después de 500 updates con success < 20%
         
     def choose_action(self, state: Tuple, use_epsilon: bool = True) -> Tuple[int, str, bool]:
         """Elige una acción usando política epsilon-greedy"""
@@ -98,6 +102,9 @@ class QLearning:
         # Aplicar decaimiento a la tasa de exploración
         self._decay_exploration_rate()
 
+        # C3.7: Verificar si necesita reset de Q-table por success rate bajo prolongado
+        self._check_and_reset_q_table()
+
         # Calcular convergencia (variación en valores Q)
         self._update_convergence()
 
@@ -109,6 +116,40 @@ class QLearning:
             self.min_exploration_rate,
             self.exploration_rate * self.exploration_decay_rate
         )
+
+    def _check_and_reset_q_table(self):
+        """C3.7: Reset Q-table si success_rate < 20% por 500+ updates consecutivos."""
+        # Calcular success rate reciente (últimos 200 experiences)
+        recent = self.recent_experiences[-200:]
+        if len(recent) < 100:
+            return  # No suficientes datos aún
+
+        success_rate = sum(1 for exp in recent if exp[2] > 0) / len(recent)
+
+        if success_rate < 0.20:
+            self.low_success_ticks += 1
+            if self.low_success_ticks >= self.low_success_threshold:
+                print(f"[Q-Learning] Resetting Q-table after {self.low_success_ticks} updates with success_rate={success_rate:.2f}")
+                self.reset_q_table()
+                self.low_success_ticks = 0
+        else:
+            # Reset counter si el success rate mejora
+            if self.low_success_ticks > 0:
+                self.low_success_ticks = max(0, self.low_success_ticks - 10)
+
+    def reset_q_table(self):
+        """Resetea la Q-table a valores aleatorios pequeños y restaura exploration_rate."""
+        # Resetear todos los valores Q a aleatorios pequeños
+        for state_key in self.q_table:
+            self.q_table[state_key] = np.random.uniform(-0.1, 0.1, len(self.action_space))
+
+        # Restaurar exploration_rate a nivel inicial para re-explorar
+        self.exploration_rate = self.initial_exploration_rate
+
+        # Limpiar experiencias recientes para evitar sesgo
+        self.recent_experiences.clear()
+
+        print(f"[Q-Learning] Q-table reset complete. Exploration rate restored to {self.exploration_rate:.2f}")
     
     def experience_replay(self, batch_size: int = 32):
         """Replay de experiencias pasadas para mejorar aprendizaje"""

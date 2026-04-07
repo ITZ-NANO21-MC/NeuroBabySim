@@ -182,11 +182,14 @@ class EmotionalStateMachine:
     def get_exploration_modifier(self) -> float:
         """Modifica la tasa de exploración basada en emoción actual.
 
+        C3.6: El modificador nunca baja de 0.5 para evitar congelar completamente
+        la exploración incluso con fear intenso.
+
         Returns:
-            Multiplicador: fear → 0.4 (-60%), curiosity → 1.3 (+30%), otros → 1.0
+            Multiplicador: fear → 0.5 (mínimo), curiosity → 1.3 (+30%), otros → 1.0
         """
         if self.state.primary_emotion == EmotionType.FEAR:
-            return 0.4  # Fear reduces exploration by 60%
+            return 0.5  # C3.6: AUMENTADO de 0.4 — fear reduce pero no congela
         elif self.state.primary_emotion == EmotionType.CURIOSITY:
             return 1.3  # Curiosity increases exploration by 30%
         elif self.state.primary_emotion == EmotionType.ANGER:

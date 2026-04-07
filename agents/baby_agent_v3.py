@@ -50,7 +50,7 @@ class BabyAgentV3(BabyAgentV2):
         self.emotional_contagion = EmotionalContagion(max_distance=150.0)
 
         # Probabilidad de imitación activa (aumenta con observaciones)
-        self.imitation_probability = 0.15  # 15% base chance de imitar
+        self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
 
     def perceive(self, world_objects: List, other_agents: Optional[List] = None) -> Dict:
         """Percepcion extendida con sensores sociales."""

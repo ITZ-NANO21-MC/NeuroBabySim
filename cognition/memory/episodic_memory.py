@@ -42,7 +42,7 @@ class EpisodicMemory:
     
     def __init__(self, max_size: int = 1000):
         self.memories = deque(maxlen=max_size)
-        self.consolidation_threshold = 0.5  # Antes 0.7 - más memorias califican
+        self.consolidation_threshold = 0.3  # REDUCIDO de 0.5 — más memorias califican para consolidar
         self.access_count = {}  # Cuántas veces se ha accedido a cada memoria
         self.consolidated_memories = []  # Memorias consolidadas (a largo plazo)
         
@@ -138,28 +138,40 @@ class EpisodicMemory:
         print(f"[Memory] Consolidated {len(important_memories)} important memories")
     
     def _extract_concepts_from_memory(self, memory: MemoryEvent, agent):
-        """Extrae conceptos de una memoria y crea relaciones en memoria semántica"""
+        """Extrae conceptos de una memoria y crea relaciones en memoria semántica.
+
+        Corrección C3.0: Ya no depende de 'nearby_objects' en state_before
+        (que nunca se almacena). Genera conceptos basados en acción + recompensa.
+        """
         # Si la acción fue comer y tuvo recompensa positiva
         if memory.action == 'eat' and memory.reward > 0:
-            # Buscar qué tipo de objeto se comió
-            if 'nearby_objects' in memory.state_before:
-                for obj in memory.state_before['nearby_objects']:
-                    if obj.get('edible', False):
-                        obj_type = obj['type']
-                        # Añadir concepto con propiedades
-                        agent.semantic_memory.add_concept(
-                            name=obj_type,
-                            properties={'is_food': True, 'energy_value': obj.get('energy_value', 0), 'category': 'resource'}
-                        )
-                        # Crear relación: "este objeto satisface hambre"
-                        agent.semantic_memory.add_relation(
-                            obj_type, 'hunger',
-                            relation_type='satisfies',
-                            strength=min(1.0, memory.reward / 3.0)
-                        )
-                        # Activar conceptos relacionados
-                        agent.semantic_memory.activate_concept(obj_type, activation_delta=0.3)
-                        agent.semantic_memory.activate_concept('hunger', activation_delta=0.2)
+            # Añadir concepto 'apple' con propiedades
+            agent.semantic_memory.add_concept(
+                name='apple',
+                properties={'is_food': True, 'category': 'resource'}
+            )
+            # Crear relación: "apple satisface hambre"
+            agent.semantic_memory.add_relation(
+                'apple', 'hunger',
+                relation_type='satisfies',
+                strength=min(1.0, memory.reward / 3.0)
+            )
+            # Activar conceptos relacionados
+            agent.semantic_memory.activate_concept('apple', activation_delta=0.3)
+            agent.semantic_memory.activate_concept('hunger', activation_delta=0.2)
+
+        # Si la acción fue navegar hacia comida
+        elif memory.action == 'navigate_to_food' and memory.reward > 0:
+            agent.semantic_memory.add_concept(
+                name='food',
+                properties={'is_goal': True, 'category': 'resource'}
+            )
+            agent.semantic_memory.add_relation(
+                'navigate_to_food', 'food',
+                relation_type='seeks',
+                strength=min(1.0, memory.reward / 2.0)
+            )
+            agent.semantic_memory.activate_concept('food', activation_delta=0.2)
 
         # Si la acción fue descansar y tuvo recompensa positiva
         elif memory.action == 'rest' and memory.reward > 0:
@@ -177,38 +189,34 @@ class EpisodicMemory:
 
         # Si la acción fue beber y tuvo recompensa positiva
         elif memory.action == 'drink' and memory.reward > 0:
-            if 'nearby_objects' in memory.state_before:
-                for obj in memory.state_before['nearby_objects']:
-                    if obj['type'] in ('water',):
-                        agent.semantic_memory.add_concept(
-                            name=obj['type'],
-                            properties={'is_drink': True, 'category': 'resource'}
-                        )
-                        agent.semantic_memory.add_relation(
-                            obj['type'], 'hunger',
-                            relation_type='satisfies',
-                            strength=0.5
-                        )
-                        agent.semantic_memory.activate_concept(obj['type'], activation_delta=0.3)
+            agent.semantic_memory.add_concept(
+                name='water',
+                properties={'is_drink': True, 'category': 'resource'}
+            )
+            agent.semantic_memory.add_relation(
+                'water', 'thirst',
+                relation_type='satisfies',
+                strength=0.5
+            )
+            agent.semantic_memory.activate_concept('water', activation_delta=0.3)
 
-        # Si la acción tuvo recompensa negativa (peligro)
-        elif memory.reward < -0.5:
-            if 'nearby_objects' in memory.state_before:
-                for obj in memory.state_before['nearby_objects']:
-                    if obj.get('dangerous', False):
-                        obj_type = obj['type']
-                        # Añadir concepto: "este objeto es peligroso"
-                        agent.semantic_memory.add_concept(
-                            name=obj_type,
-                            properties={'is_dangerous': True, 'damage': obj.get('damage', 0), 'category': 'danger'}
-                        )
-                        # Crear relación: "este objeto causa dolor"
-                        agent.semantic_memory.add_relation(
-                            obj_type, 'self',
-                            relation_type='harms',
-                            strength=min(1.0, abs(memory.reward) / 2.0)
-                        )
-                        agent.semantic_memory.activate_concept(obj_type, activation_delta=0.4)
+        # Si la acción fue navegar away de peligro
+        elif memory.action == 'navigate_away_danger' and memory.reward > 0:
+            agent.semantic_memory.add_concept(
+                name='fire',
+                properties={'is_dangerous': True, 'category': 'danger'}
+            )
+            agent.semantic_memory.add_relation(
+                'fire', 'self',
+                relation_type='harms',
+                strength=min(1.0, memory.reward / 2.0)
+            )
+            agent.semantic_memory.add_relation(
+                'navigate_away_danger', 'fire',
+                relation_type='avoids',
+                strength=0.8
+            )
+            agent.semantic_memory.activate_concept('fire', activation_delta=0.4)
 
         # Si llorar tuvo recompensa positiva (atención del cuidador)
         elif memory.action == 'cry' and memory.reward > 0:
@@ -222,6 +230,19 @@ class EpisodicMemory:
                 strength=0.6
             )
             agent.semantic_memory.activate_concept('cry', activation_delta=0.2)
+
+        # Acciones de imitación vicaria: crear relación social
+        if memory.is_vicarious and memory.reward > 0:
+            agent.semantic_memory.add_concept(
+                name='imitation',
+                properties={'is_social': True, 'category': 'learning'}
+            )
+            agent.semantic_memory.add_relation(
+                'imitation', 'learning',
+                relation_type='enables',
+                strength=min(1.0, memory.reward / 2.0)
+            )
+            agent.semantic_memory.activate_concept('imitation', activation_delta=0.3)
     
     def get_statistics(self) -> Dict:
         """Devuelve estadísticas de la memoria"""

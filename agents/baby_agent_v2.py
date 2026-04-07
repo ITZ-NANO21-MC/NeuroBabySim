@@ -29,7 +29,7 @@ class BabyAgentV2(BaseAgent):
             'discount_factor': 0.95,
             'exploration_rate': 0.3,
             'curiosity_weight': 0.5,
-            'memory_consolidation_interval': 1000  # Ticks
+            'memory_consolidation_interval': 200  # Ticks (REDUCIDO de 1000)
         }
 
         # Inicializar sistemas cognitivos
@@ -759,11 +759,13 @@ class BabyAgentV2(BaseAgent):
         # Decaimiento de activaciones en memoria semántica
         if random.random() < 0.01:  # 1% de probabilidad por tick
             self.semantic_memory.decay_activations(decay_rate=0.01)
-        
+
         # Consolidación periódica de memoria
-        if (self.age % self.learning_params['memory_consolidation_interval'] == 0 and
-            self.age > 0):
+        interval = self.learning_params['memory_consolidation_interval']
+        last_consolid = getattr(self, '_last_consolidation_age', 0)
+        if self.age - last_consolid >= interval:
             self.consolidate_memories()
+            self._last_consolidation_age = self.age
     
     def consolidate_memories(self):
         """Consolida memorias importantes"""

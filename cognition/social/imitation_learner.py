@@ -46,7 +46,7 @@ class ImitationLearner:
         # Estadísticas de imitación
         self.imitation_count = 0
         self.imitation_rewards: List[float] = []
-        self.social_bonus_multiplier = 1.5  # Bonus social para Q-learning
+        self.social_bonus_multiplier = 2.5  # Bonus social para Q-learning (AUMENTADO de 1.5)
 
     def add_observation(self, model_role: str, action: str, reward: float,
                         state_context: Optional[Dict] = None):

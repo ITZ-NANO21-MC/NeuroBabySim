@@ -601,27 +601,27 @@ class BabyAgentV2(BaseAgent):
         # ============================================================
         # RECOMPENSAS CRÍTICAS DE SUPERVIVENCIA (alta prioridad)
         # ============================================================
-        
+
         # Estado de hambre extrema: recompensar COMER masivamente
         if self.hunger > 80:
             if action == 'eat' and success:
-                reward += 10.0  # Recompensa MASSIVA por comer cuando se muere de hambre
+                reward += 20.0  # Recompensa MASSIVA por comer cuando se muere de hambre (AUMENTADO de 10.0)
                 if 'Ate' in msg and 'apple' in msg.lower():
-                    reward += 5.0  # Bonus extra por comer manzana exitosamente
+                    reward += 10.0  # Bonus extra por comer manzana exitosamente (AUMENTADO de 5.0)
             elif action == 'eat' and not success:
-                reward -= 3.0  # Fuerte penalización por intentar comer y fallar con hambre extrema
+                reward -= 1.0  # Penalización reducida por intentar comer y fallar (REDUCIDO de -3.0)
             elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
-                reward -= 1.0  # Penalización fuerte por vagar cuando se muere de hambre
+                reward -= 0.3  # Penalización reducida por vagar (REDUCIDO de -1.0)
             elif action == 'rest':
-                reward -= 0.5  # Descansar no ayuda con hambre extrema
+                reward -= 0.2  # Penalización reducida por descansar (REDUCIDO de -0.5)
         # Estado de hambre alta: aún priorizar comer
         elif self.hunger > 60:
             if action == 'eat' and success:
-                reward += 5.0  # Recompensa alta por comer
+                reward += 8.0  # Recompensa alta por comer (AUMENTADO de 5.0)
             elif action == 'eat' and not success:
-                reward -= 1.5  # Penalización por fallar al comer
+                reward -= 0.5  # Penalización reducida por fallar al comer (REDUCIDO de -1.5)
             elif action in ('move_up', 'move_down', 'move_left', 'move_right', 'explore'):
-                reward -= 0.3  # Penalización moderada por vagar
+                reward -= 0.1  # Penalización leve por vagar (REDUCIDO de -0.3)
 
         # Estado de energía crítica: recompensar DESCANSAR masivamente
         if self.energy < 20:
@@ -714,6 +714,22 @@ class BabyAgentV2(BaseAgent):
         # Micro-recompensa por supervivencia estable
         if self.hunger < 60 and self.energy > 40:
             reward += 0.05  # Antes era 0.02, y umbral más relajado
+
+        # ============================================================
+        # C1.4: TOPE DE CASTIGO POR ESTADO CRÍTICO
+        # Evita que el Q-learning colapse por recompensas negativas extremas
+        # Cuando el agente está en estado crítico, limitar castigo máximo
+        # ============================================================
+        if self.hunger > 90 or self.energy < 10:
+            # Estado crítico: limitar castigo total a -5.0 como máximo
+            reward = max(-5.0, reward)
+        elif self.hunger > 70 or self.energy < 20:
+            # Estado preocupante: limitar castigo total a -3.0 como máximo
+            reward = max(-3.0, reward)
+
+        # Clip global de recompensas para evitar valores extremos
+        # Esto previene el colapso del Q-learning por recompensas desbalanceadas
+        reward = max(-10.0, min(50.0, reward))
 
         return reward
     

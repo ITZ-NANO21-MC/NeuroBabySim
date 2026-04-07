@@ -9,13 +9,22 @@ from world.objects import WorldObjectFactory
 class World:
     """Clase principal del mundo simulado"""
     
-    def __init__(self, width, height):
+    def __init__(self, width, height, regeneration_config=None):
         self.width = width
         self.height = height
         self.objects = []
         self.time_of_day = 0  # 0-1, donde 0 es amanecer, 0.5 es mediodía, 1 es noche
         self.day_count = 0
-        
+        self.tick_count = 0  # Contador de ticks para regeneración
+
+        # Configuración de regeneración (valores por defecto)
+        self.regeneration_config = regeneration_config or {
+            'apple': {'min_count': 8, 'max_count': 15, 'regenerate_every': 50, 'target_count': 12},
+            'water': {'min_count': 2, 'max_count': 5, 'regenerate_every': 200, 'target_count': 3},
+            'bed': {'min_count': 1, 'max_count': 3, 'regenerate_every': 500, 'target_count': 2},
+            'fire': {'min_count': 1, 'max_count': 3, 'regenerate_every': 300, 'target_count': 2},
+        }
+
         # Crear objetos iniciales
         self._create_initial_objects()
         
@@ -124,20 +133,43 @@ class World:
         self.time_of_day = (self.time_of_day + delta_time / Config.DAY_LENGTH) % 1.0
         if self.time_of_day < delta_time / Config.DAY_LENGTH:
             self.day_count += 1
-        
-        # Eventos periódicos (ej: regenerar comida)
-        if random.random() < 0.001:  # 0.1% de chance por tick
-            self._regenerate_food()
-    
-    def _regenerate_food(self):
-        """Regenera comida aleatoriamente en el mundo"""
-        if len([o for o in self.objects if o.type == ObjectType.APPLE]) < 15:
-            obj = WorldObjectFactory.create_object(
-                ObjectType.APPLE, 
-                world_bounds=(self.width, self.height)
-            )
-            self.objects.append(obj)
-            self._update_object_grid()
+
+        # Avanzar contador de ticks
+        self.tick_count += 1
+
+        # Regeneración periódica de objetos basada en configuración
+        self._regenerate_objects()
+
+    def _regenerate_objects(self):
+        """Regenera objetos del mundo basándose en configuración de regeneración"""
+        for obj_type, config in self.regeneration_config.items():
+            # Contar objetos actuales de este tipo
+            current_count = len([o for o in self.objects if o.type.value == obj_type])
+            
+            # Si estamos por debajo del mínimo y es hora de regenerar
+            if current_count < config['min_count']:
+                if self.tick_count % config['regenerate_every'] == 0:
+                    # Regenerar hasta alcanzar target_count
+                    target = min(config['target_count'], config['max_count'])
+                    to_add = target - current_count
+                    
+                    type_map = {
+                        'apple': ObjectType.APPLE,
+                        'water': ObjectType.WATER,
+                        'bed': ObjectType.BED,
+                        'fire': ObjectType.FIRE,
+                    }
+                    
+                    obj_type_enum = type_map.get(obj_type)
+                    if obj_type_enum:
+                        for _ in range(to_add):
+                            obj = WorldObjectFactory.create_object(
+                                obj_type_enum,
+                                world_bounds=(self.width, self.height)
+                            )
+                            self.objects.append(obj)
+                        
+                        self._update_object_grid()
     
     def get_ambient_light(self):
         """Calcula el color de luz ambiental basado en la hora"""

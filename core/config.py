@@ -30,9 +30,9 @@ class Config:
     AGENT_START_POSITION = (400, 300)
     AGENT_START_ENERGY = 100
     AGENT_START_HUNGER = 30  # Empezar con hambre moderada
-    AGENT_METABOLISM = 0.05  # Energía perdida por tick
-    AGENT_HUNGER_RATE = 0.15  # Hambre ganada por tick (más rápido)
-    AGENT_MOVE_COST = 0.01  # Energía para moverse
+    AGENT_METABOLISM = 0.03  # Energía perdida por tick (REDUCIDO de 0.05)
+    AGENT_HUNGER_RATE = 0.08  # Hambre ganada por tick (REDUCIDO de 0.15)
+    AGENT_MOVE_COST = 0.005  # Energía para moverse (REDUCIDO de 0.01)
     AGENT_SPEED = 2.5
     
     # Objetos del mundo

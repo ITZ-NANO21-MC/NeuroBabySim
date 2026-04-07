@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+*.egg-info/
+
+# Simulation logs
+simulation_log_*.json
+headless_test_results_*.json
+verification_*.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

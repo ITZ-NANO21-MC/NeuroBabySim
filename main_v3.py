@@ -94,6 +94,9 @@ class NeuroBabySimulatorV3:
         # Logger
         self.logger = CognitiveLogger()
 
+        # Sprint 5: Buffer global de señales de comunicación
+        self.active_signals = []
+
         # Estadisticas
         self.stats = {
             'total_ticks': 0,
@@ -183,6 +186,9 @@ class NeuroBabySimulatorV3:
         alive_agents = [a for a in self.population_manager.agents
                         if a.state.value != 'dead']
 
+        # Sprint 5: Actualizar buffer global de señales
+        self._update_global_signals()
+
         for agent in alive_agents:
             # Percepcion del mundo
             # Convertir GameObject a formato dict (como lo espera V2 perception)
@@ -190,6 +196,10 @@ class NeuroBabySimulatorV3:
                              'properties': obj.properties}
                             for obj in self.world.objects]
             other_agents = [a for a in alive_agents if a is not agent]
+
+            # Sprint 5: Actualizar communication system del agente con señales globales
+            if hasattr(agent, 'communication_system'):
+                agent.communication_system.active_signals = self.active_signals.copy()
 
             # Percepcion (cada tipo de agente tiene su propio metodo)
             perception = agent.perceive(world_objects, other_agents)
@@ -259,6 +269,27 @@ class NeuroBabySimulatorV3:
         if self.tick_count % 10 == 0:
             encounters = self.population_manager.get_social_encounters(radius=150)
             self.stats['social_encounters'] = len(encounters)
+
+        # Sprint 5: Consolidar señales globales después de actualizar agentes
+        self._collect_agent_signals()
+
+    def _update_global_signals(self):
+        """Actualiza buffer global de señales (limpia expiradas)."""
+        # Limpiar señales expiradas
+        self.active_signals = [
+            s for s in self.active_signals
+            if s.is_active(self.tick_count)
+        ]
+
+    def _collect_agent_signals(self):
+        """Recoge señales emitidas por agentes y las agrega al buffer global."""
+        for agent in self.population_manager.agents:
+            if hasattr(agent, 'communication_system'):
+                # Obtener señales nuevas del agente
+                for signal in agent.communication_system.active_signals:
+                    # Agregar si no está ya en el buffer global
+                    if signal not in self.active_signals:
+                        self.active_signals.append(signal)
 
     def _apply_emotional_contagion(self, alive_agents):
         """Aplica contagio emocional entre agentes cercanos."""

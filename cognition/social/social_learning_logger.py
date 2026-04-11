@@ -26,6 +26,8 @@ class SocialLearningLogger:
             SocialEventType.SOCIAL_IMITATION: 0,
             SocialEventType.SOCIAL_TEACHING: 0,
             SocialEventType.SOCIAL_TRUST_UPDATE: 0,
+            SocialEventType.SIGNAL_EMIT: 0,
+            SocialEventType.SIGNAL_RECEIVE: 0,
         }
 
         # Métricas de eficiencia de imitación

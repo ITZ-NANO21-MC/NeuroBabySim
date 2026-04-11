@@ -19,6 +19,7 @@ from cognition.social.emotional_engine import (
     EmotionalContagion,
 )
 from cognition.social.developmental_stages import DevelopmentalStageTracker, DevelopmentalStage
+from cognition.social.communication import CommunicationSystem, SignalType
 
 
 class BabyAgentV3(BabyAgentV2):
@@ -52,6 +53,10 @@ class BabyAgentV3(BabyAgentV2):
 
         # Sprint 4: Developmental stage tracker
         self.development_tracker = DevelopmentalStageTracker()
+
+        # Sprint 5: Communication system
+        self.communication_system = CommunicationSystem(self, signal_radius=200.0)
+        self.received_signal_effects: List[Dict] = []
 
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
@@ -123,13 +128,40 @@ class BabyAgentV3(BabyAgentV2):
         if len(self.observed_actions) > self.max_observed_actions:
             self.observed_actions = self.observed_actions[-self.max_observed_actions:]
 
+        # Sprint 5: Recibir señales de comunicación (solo si etapa lo permite)
+        if self.development_tracker.is_capability_enabled('social_signals'):
+            # Las señales globales ya están en communication_system.active_signals
+            # (asignadas desde main_v3.py)
+            received_effects = self.communication_system.receive_signals(
+                self.communication_system.active_signals, self.age
+            )
+
+            # Aplicar efectos de las señales recibidas
+            for effect in received_effects:
+                # Inducir emoción si aplica
+                if effect.get('emotion_induced'):
+                    self.emotional_machine.apply_emotion_induction(
+                        effect['emotion_induced']
+                    )
+
+                # Agregar efecto de atención
+                self.communication_system.receiver.add_attention_effect(
+                    effect, self.age
+                )
+
+            self.received_signal_effects = received_effects
+
         return perception
 
     def choose_action(self, perception: Dict) -> Tuple[str, Dict]:
         """Elige acción con posibilidad de imitación activa y modulación emocional.
 
         Sprint 4: Imitación y Q-learning solo disponibles si la etapa lo permite.
+        Sprint 5: Bias de comunicación influye en selección de acciones.
         """
+        # Sprint 5: Aplicar bias de señales de comunicación
+        communication_bias = 0.0
+
         # Sprint 3.4: Modular exploration rate based on current emotion
         emotion_modifier = self.emotional_machine.get_exploration_modifier()
         base_exploration = self.learning_params['exploration_rate']
@@ -306,6 +338,32 @@ class BabyAgentV3(BabyAgentV2):
         if stage_transition is not None:
             self._on_stage_transition(stage_transition)
 
+        # Sprint 5: Emitir señales automáticas basadas en contexto
+        if self.development_tracker.is_capability_enabled('social_signals'):
+            # Actualizar communication system
+            self.communication_system.update(self.age)
+
+            # Emitir señal de peligro si hay fuego cerca (usando world objects)
+            nearby_objects = world.get_nearby_objects(self.get_position(), 150) if hasattr(world, 'get_nearby_objects') else []
+            for obj in nearby_objects:
+                obj_type = obj.type.value if hasattr(obj.type, 'value') else str(obj.type)
+                if obj_type == 'fire':
+                    fire_pos = (obj.x, obj.y) if hasattr(obj, 'x') else obj.get_position()
+                    danger_signal = self.communication_system.emit(
+                        SignalType.DANGER, fire_pos, self.age
+                    )
+                    if danger_signal:
+                        self.social_logger.log_event(
+                            event_type=SocialEventType.SIGNAL_EMIT,
+                            observer_name=self.name,
+                            model_name=self.name,
+                            model_role=self.role,
+                            action='danger_signal',
+                            reward=0.0,
+                            details={'signal_type': 'danger', 'fire_position': fire_pos}
+                        )
+                    break
+
         # Almacenar en memoria episódica (solo si etapa lo permite, marcar como vicaria si fue imitación)
         if self.development_tracker.is_capability_enabled('episodic_memory'):
             from cognition.memory.episodic_memory import MemoryEvent
@@ -366,6 +424,10 @@ class BabyAgentV3(BabyAgentV2):
         # Añadir estadisticas de imitacion
         stats['imitation'] = self.imitation_learner.get_statistics()
         stats['social_learning'] = self.social_logger.get_statistics()
+
+        # Sprint 5: Estadísticas de comunicación
+        stats['communication'] = self.communication_system.get_statistics()
+        stats['received_signals_count'] = len(self.received_signal_effects)
 
         return stats
 

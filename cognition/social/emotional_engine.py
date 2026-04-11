@@ -242,6 +242,31 @@ class EmotionalStateMachine:
         self.state = EmotionalState()
         self.decay_ticks = np.random.randint(self.decay_min, self.decay_max + 1)
 
+    def apply_emotion_induction(self, emotion_effect: Dict):
+        """Aplica emoción inducida externamente (por señales de comunicación).
+
+        Args:
+            emotion_effect: Dict con 'emotion' (str) e 'intensity' (float)
+        """
+        emotion_map = {
+            'fear': EmotionType.FEAR,
+            'curiosity': EmotionType.CURIOSITY,
+            'joy': EmotionType.JOY,
+            'sadness': EmotionType.SADNESS,
+            'anger': EmotionType.ANGER,
+        }
+
+        emotion_type = emotion_map.get(emotion_effect['emotion'])
+        if emotion_type and emotion_effect['intensity'] > 0.1:
+            # Actualizar emoción solo si la intensidad inducida es significativa
+            self.state.primary_emotion = emotion_type
+            self.state.intensity = max(self.state.intensity, emotion_effect['intensity'])
+            # Actualizar valence/arousal
+            valence, arousal = EMOTION_PROFILES[emotion_type]
+            self.state.valence = valence * self.state.intensity
+            self.state.arousal = arousal * self.state.intensity
+            self.state.ticks_since_change = 0
+
     def get_statistics(self) -> Dict[str, Any]:
         """Devuelve estadísticas del sistema emocional."""
         emotion_counts = {e.value: 0 for e in EmotionType}

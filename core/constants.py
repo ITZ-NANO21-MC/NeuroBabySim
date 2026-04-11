@@ -37,3 +37,5 @@ class SocialEventType(Enum):
     SOCIAL_IMITATION = "social_imitation"
     SOCIAL_TEACHING = "social_teaching"
     SOCIAL_TRUST_UPDATE = "social_trust_update"
+    SIGNAL_EMIT = "signal_emit"
+    SIGNAL_RECEIVE = "signal_receive"

@@ -17,3 +17,11 @@ from cognition.social.developmental_stages import (
     StageConfig,
     StageTransition,
 )
+from cognition.social.communication import (
+    CommunicationSystem,
+    CommunicationSignal,
+    SignalType,
+    SignalEmitter,
+    SignalReceiver,
+    SIGNAL_CONFIGS,
+)

@@ -6,10 +6,11 @@ import numpy as np
 from typing import Dict, List, Tuple, Optional
 
 from core.config import Config
-from core.constants import ObjectType
+from core.constants import ObjectType, SocialEventType
 from agents.base_agent import BaseAgent
 from agents.role_profiles import RoleProfile
 from cognition.social.emotional_engine import EmotionalStateMachine, EmotionalExpressionSystem
+from cognition.social.communication import CommunicationSystem, SignalType
 
 
 class TeachingBehavior:
@@ -124,6 +125,9 @@ class CaregiverAgent(BaseAgent):
         # Sistema emocional
         self.emotional_machine = EmotionalStateMachine()
         self.emotional_expression = EmotionalExpressionSystem()
+
+        # Sprint 5: Sistema de comunicación
+        self.communication_system = CommunicationSystem(self, signal_radius=200.0)
 
     def perceive(self, world_objects: List, other_agents: List) -> Dict:
         """Percepcion simplificada del mundo y agentes cercanos."""
@@ -272,6 +276,15 @@ class CaregiverAgent(BaseAgent):
             reward = 0.2
             action_taken = 'rest'
 
+        elif action == 'eat':
+            # Eat directly
+            success, msg = self.eat(world)
+            action_taken = 'eat'
+            if success:
+                reward = 1.5
+            else:
+                reward = -0.1
+
         elif action in ('teach_eat', 'approach_food', 'seek_food', 'navigate_to_food'):
             # Buscar comida y comer para demostrar al baby
             nearby = world.get_nearby_objects(self.get_position(), 150)
@@ -392,6 +405,9 @@ class CaregiverAgent(BaseAgent):
         # Guardar accion real para observacion social
         self._last_action = action_taken
 
+        # Sprint 5: Emitir señales basadas en contexto
+        self._emit_contextual_signals(action, success, world)
+
         # Actualizar emoción basada en recompensa
         self.emotional_machine.update(reward)
 
@@ -450,3 +466,65 @@ class CaregiverAgent(BaseAgent):
             contagion.apply_contagion(
                 self.emotional_machine, source_emotion, source_role, receiver_role, dist
             )
+
+    # Sprint 5: Emisión de señales de comunicación
+    def _emit_contextual_signals(self, action: str, success: bool, world):
+        """Emite señales de comunicación basadas en el contexto de la acción.
+
+        Args:
+            action: Acción ejecutada
+            success: Si fue exitosa
+            world: Objeto del mundo para obtener objetos cercanos
+        """
+        # Actualizar communication system
+        self.communication_system.update(self.age)
+
+        # Obtener objetos cercanos del mundo
+        world_objects = world.get_nearby_objects(self.get_position(), 150) if hasattr(world, 'get_nearby_objects') else []
+
+        # Emitir señal de comida si comió exitosamente
+        if action == 'eat' and success:
+            # Buscar posición de comida cercana
+            food_pos = self._find_nearby_food(world_objects)
+            if food_pos:
+                food_signal = self.communication_system.emit(
+                    SignalType.FOOD_HERE, food_pos, self.age
+                )
+                if food_signal:
+                    print(f"[Caregiver] Emitting food signal at {food_pos}")
+
+        # Emitir señal de peligro si demostró evasión de fuego
+        if action == 'navigate_away_danger' and success:
+            fire_pos = self._find_nearby_fire(world_objects)
+            if fire_pos:
+                danger_signal = self.communication_system.emit(
+                    SignalType.DANGER, fire_pos, self.age
+                )
+                if danger_signal:
+                    print(f"[Caregiver] Emitting danger signal for fire at {fire_pos}")
+
+    def _find_nearby_food(self, world_objects: List) -> Optional[Tuple[float, float]]:
+        """Busca comida cercana y devuelve su posición."""
+        for obj in world_objects:
+            if isinstance(obj, dict):
+                obj_type = obj['type'].value if hasattr(obj['type'], 'value') else obj['type']
+                if obj_type == 'apple':
+                    return obj['position']
+            else:
+                obj_type = obj.type.value if hasattr(obj.type, 'value') else str(obj.type)
+                if obj_type == 'apple':
+                    return (obj.x, obj.y)
+        return None
+
+    def _find_nearby_fire(self, world_objects: List) -> Optional[Tuple[float, float]]:
+        """Busca fuego cercano y devuelve su posición."""
+        for obj in world_objects:
+            if isinstance(obj, dict):
+                obj_type = obj['type'].value if hasattr(obj['type'], 'value') else obj['type']
+                if obj_type == 'fire':
+                    return obj['position']
+            else:
+                obj_type = obj.type.value if hasattr(obj.type, 'value') else str(obj.type)
+                if obj_type == 'fire':
+                    return (obj.x, obj.y)
+        return None

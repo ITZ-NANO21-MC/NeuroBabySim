@@ -218,6 +218,65 @@ class SimulationView:
                 pygame.draw.line(alpha_surface, (150, 150, 255, 80), start, end, 1)
                 self.world_surface.blit(alpha_surface, (0, 0))
 
+        # Sprint 5: Dibujar señales de comunicación activas
+        self._draw_communication_signals()
+
+    def _draw_communication_signals(self):
+        """Dibuja señales de comunicación activas sobre los agentes emisores."""
+        if self.population_manager is None:
+            return
+
+        # Obtener señales activas del simulador
+        active_signals = getattr(self.population_manager, 'world', None)
+        # Acceder desde el simulador principal (necesita referencia)
+        # Por ahora, dibujamos desde los agentes directamente
+
+        for agent in self.population_manager.agents:
+            if not hasattr(agent, 'communication_system'):
+                continue
+
+            # Obtener señales emitidas por este agente
+            for signal in agent.communication_system.active_signals:
+                if signal.sender_id != agent.name:
+                    continue
+
+                if not signal.is_active(agent.age):
+                    continue
+
+                config = signal.get_config()
+                x, y = int(signal.position[0]), int(signal.position[1])
+
+                # Dibujar arco/gesto de señal
+                gesture_color = config['gesture_color']
+                gesture_radius = config['gesture_radius']
+
+                # Arco semitransparente
+                alpha_surface = pygame.Surface((gesture_radius * 2, gesture_radius * 2),
+                                               pygame.SRCALPHA)
+                center_offset = (gesture_radius, gesture_radius)
+
+                # Dibujar círculo hueco con color de señal
+                pygame.draw.circle(
+                    alpha_surface,
+                    (*gesture_color, 100),  # RGBA
+                    center_offset,
+                    gesture_radius,
+                    2  # Grosor de línea
+                )
+
+                self.world_surface.blit(
+                    alpha_surface,
+                    (x - gesture_radius, y - gesture_radius)
+                )
+
+                # Dibujar vocalización (texto)
+                vocalization = config['vocalization']
+                vocalization_color = config['vocalization_color']
+
+                text_surface = self.fonts['small'].render(vocalization, True, vocalization_color)
+                text_rect = text_surface.get_rect(center=(x, y - gesture_radius - 10))
+                self.world_surface.blit(text_surface, text_rect)
+
     def _find_agent_by_name(self, name):
         """Busca un agente por nombre en la poblacion."""
         if self.population_manager is None:

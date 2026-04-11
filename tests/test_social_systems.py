@@ -716,7 +716,7 @@ class TestDevelopmentalStageTracker(unittest.TestCase):
         self.assertIsNone(transition)
 
     def test_sensorimotor_capabilities(self):
-        """Sensorimotor habilita memoria episodica y Q-learning."""
+        """Sensorimotor habilita memoria episodica, Q-learning y observacion social."""
         # Transicionar a Sensorimotor
         for _ in range(10):
             self.tracker.record_eat_success()
@@ -725,8 +725,8 @@ class TestDevelopmentalStageTracker(unittest.TestCase):
         self.assertTrue(self.tracker.is_capability_enabled('episodic_memory'))
         self.assertTrue(self.tracker.is_capability_enabled('q_learning'))
         self.assertTrue(self.tracker.is_capability_enabled('curiosity'))
-        self.assertFalse(self.tracker.is_capability_enabled('imitation'))
-        self.assertFalse(self.tracker.is_capability_enabled('social_signals'))
+        self.assertTrue(self.tracker.is_capability_enabled('social_signals'))  # Observa
+        self.assertFalse(self.tracker.is_capability_enabled('imitation'))  # No imitacion activa
 
     def test_stage_1_to_2_transition(self):
         """Transicion a Preoperational al imitar 5 acciones diferentes."""

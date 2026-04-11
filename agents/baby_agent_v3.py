@@ -262,17 +262,21 @@ class BabyAgentV3(BabyAgentV2):
             if random.random() < 0.1:
                 self.q_learning.experience_replay(batch_size=16)
 
-        # Determinar si esta acción fue una imitación VALIDA (solo si tiene valor positivo)
+        # Determinar si esta acción fue una imitación (acción que coincide con observada)
         was_imitation = False
         if self.observed_actions:
             for obs in self.observed_actions[-20:]:
                 if obs['action'] == action:
                     model_role = obs['model_role']
                     imitation_value = self.imitation_learner.calculate_imitation_value(model_role, action)
-                    # Solo contar como imitacion si tiene valor positivo (umbral reducido)
-                    if imitation_value > 0.05:
+                    model_name = obs['model_id']
+
+                    # Sprint 4 (correction): En etapa Sensorimotor, cualquier acción observada exitosa
+                    # cuenta como imitación para permitir la transición a Preoperacional
+                    is_sensorimotor = self.development_tracker.current_stage == DevelopmentalStage.SENSORIMOTOR
+
+                    if imitation_value > 0.05 or (is_sensorimotor and success):
                         was_imitation = True
-                        model_name = obs['model_id']
 
                         # Registrar resultado de imitación
                         self.imitation_learner.record_imitation_result(action, reward)
@@ -285,7 +289,7 @@ class BabyAgentV3(BabyAgentV2):
                             model_role=model_role,
                             action=action,
                             reward=reward,
-                            details={'social_bonus': social_bonus}
+                            details={'social_bonus': social_bonus, 'stage_imitation': is_sensorimotor}
                         )
                     break
 

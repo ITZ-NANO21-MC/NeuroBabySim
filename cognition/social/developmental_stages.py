@@ -62,13 +62,13 @@ STAGE_CONFIGS: Dict[DevelopmentalStage, StageConfig] = {
     ),
     DevelopmentalStage.SENSORIMOTOR: StageConfig(
         name="Sensorimotor",
-        description="Memoria episodica + Q-learning basico, sin imitacion",
+        description="Memoria episodica + Q-learning basico. Observacion social pasiva.",
         stage=DevelopmentalStage.SENSORIMOTOR,
         episodic_memory_enabled=True,
         semantic_memory_enabled=False,
         q_learning_enabled=True,
         imitation_enabled=False,
-        social_signals_enabled=False,
+        social_signals_enabled=True,  # Puede observar para registrar imitaciones pasivas
         curiosity_enabled=True,
         allowed_actions=None,  # Todas las acciones disponibles
     ),

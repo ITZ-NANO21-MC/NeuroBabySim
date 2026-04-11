@@ -29,6 +29,15 @@ from cognition.metacognition import (
     SelfModel,
 )
 
+# Sprint 8: Theory of Mind
+from cognition.theory_of_mind import (
+    BeliefAttribution,
+    DesireAttribution,
+    KnowledgeTracker,
+    FalseBeliefDetector,
+    VisualPerspectiveTaking,
+)
+
 
 class BabyAgentV3(BabyAgentV2):
     """Agente bebe de Fase 3: mantiene todos los sistemas cognitivos de V2
@@ -71,6 +80,13 @@ class BabyAgentV3(BabyAgentV2):
         self.error_monitor = ErrorMonitor()
         self.strategy_selector = StrategySelector()
         self.self_model = SelfModel(agent_role=self.role)
+
+        # Sprint 8: Theory of Mind systems
+        self.belief_attribution = BeliefAttribution(observer_id=self.name)
+        self.desire_attribution = DesireAttribution(observer_id=self.name)
+        self.knowledge_tracker = KnowledgeTracker(observer_id=self.name)
+        self.false_belief_detector = FalseBeliefDetector(self.knowledge_tracker)
+        self.visual_perspective = VisualPerspectiveTaking()
 
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
@@ -137,6 +153,29 @@ class BabyAgentV3(BabyAgentV2):
                         action=sp.last_action,
                         details={'distance': sp.distance}
                     )
+
+                    # Sprint 8: Theory of Mind — registrar observaciones para ToM
+                    self.belief_attribution.record_observation(
+                        target_id=sp.agent_id,
+                        action=sp.last_action,
+                        target_location=sp.position,
+                        current_tick=self.age
+                    )
+                    self.desire_attribution.record_action_pattern(
+                        target_id=sp.agent_id,
+                        action=sp.last_action,
+                        current_tick=self.age
+                    )
+                    # Knowledge tracking: si el bebé ve al agente cerca de un objeto,
+                    # el agente sabe sobre ese objeto
+                    for obj_type in ('apple', 'fire', 'water', 'bed'):
+                        if sp.distance < 50:  # Agente muy cerca de algo
+                            self.knowledge_tracker.record_seen(
+                                agent_id=sp.agent_id,
+                                fact=obj_type,
+                                location=sp.position,
+                                current_tick=self.age
+                            )
 
         # Limitar buffer de observaciones
         if len(self.observed_actions) > self.max_observed_actions:
@@ -408,6 +447,11 @@ class BabyAgentV3(BabyAgentV2):
         error_event = self.error_monitor.update(action, reward, self.age)
         self.self_model.update_skill(action, success, reward, self.age)
 
+        # Sprint 8: Theory of Mind — actualizar decaimiento periódico
+        if self.age % 100 == 0:
+            self.belief_attribution.apply_decay(self.age)
+            self.desire_attribution.apply_decay(self.age)
+
         # Si hay error detectado, ajustar comportamiento
         if error_event:
             # Aumentar exploración temporalmente
@@ -486,6 +530,14 @@ class BabyAgentV3(BabyAgentV2):
             'strategy': self.strategy_selector.get_statistics(),
             'self_model': self.self_model.get_statistics(),
             'current_strategy': self._current_strategy.value if hasattr(self, '_current_strategy') else 'unknown',
+        }
+
+        # Sprint 8: Theory of Mind
+        stats['theory_of_mind'] = {
+            'beliefs': self.belief_attribution.get_statistics(),
+            'desires': self.desire_attribution.get_statistics(),
+            'knowledge': self.knowledge_tracker.get_statistics(),
+            'perspective': self.visual_perspective.get_statistics(),
         }
         return stats
 

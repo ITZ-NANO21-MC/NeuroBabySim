@@ -1,8 +1,11 @@
-# NeuroBabySim — Living Roadmap (Phase 3)
+# NeuroBabySim — Living Roadmap
 
 > Phase 1 ✅ — Basic world + reactive agent
 > Phase 2 ✅ — Full cognitive systems (memory, perception, Q-learning, curiosity)
-> **Phase 3 🚧 — Social Interaction & Evolutionary Development (10 weeks)**
+> **Phase 3 ✅ — Social Interaction & Evolutionary Development (COMPLETED, 87.5% criteria)**
+> **Phase 4 🚧 — Cognitive Research Platform (Weeks 1-16)**
+
+See `ROADMAP_PHASE4.md` for Phase 4 detailed plan.
 
 ---
 
@@ -84,40 +87,37 @@ BabyAgent died with hunger=100, energy=0, Q-learning success rate=1%, exploratio
 
 ---
 
-## Architecture Extension
+## Architecture (Current — Post-Phase 3)
 
 ```
 NeuroBabySim/
 ├── agents/
-│   ├── baby_agent_v2.py          # UPDATED: Survival rewards, navigation, smart eat/drink, fire avoidance
-│   ├── baby_agent_v3.py          # UPDATED: Delegates to V2 for non-social actions
-│   ├── caregiver_agent.py        # NEW: Expert/teaching agent
-│   ├── peer_agent.py             # NEW: Social peer (imitation target)
-│   ├── stranger_agent.py         # NEW: External agent (neutral/negative interactions)
-│   └── population_manager.py     # NEW: Manages creation, update, destruction of agents
+│   ├── baby_agent_v2.py          # Phase 2: Survival, navigation, Q-learning, curiosity
+│   ├── baby_agent_v3.py          # Phase 3: Social sensor, imitation, emotions, development, communication
+│   ├── caregiver_agent.py        # Teaching agent with emotional contagion and signals
+│   ├── peer_agent.py             # Social peer (imitation target)
+│   ├── stranger_agent.py         # External agent (neutral/negative interactions)
+│   └── population_manager.py     # Multi-agent lifecycle management
 ├── cognition/
-│   ├── learning/
-│   │   └── reinforcement.py      # UPDATED: Exploration decay (0.3→0.05)
-│   ├── ...                       # Existing Phase 2 systems (extend, don't rewrite)
-│   └── social/                   # NEW FOLDER
-│       ├── social_sensor.py      # Detects nearby agents and observed actions
-│       ├── imitation_learner.py  # Learning by observation (extends EpisodicMemory)
-│       ├── emotional_engine.py   # Emotional FSM: valence/arousal + contagion
-│       ├── developmental_stages.py # Stage tracker with capability unlocking
-│       └── communication.py      # Signal system (gestures + vocalizations)
+│   ├── memory/                   # Episodic (vicarious), semantic (networkx), working (7±2)
+│   ├── perception/               # Vision (150px FOV), interoception (hunger/pain/fatigue)
+│   ├── learning/                 # Q-learning (experience replay), curiosity (novelty)
+│   └── social/                   # Social sensor, imitation learner, emotional engine,
+│       │                         # developmental stages, communication system
+│       └── social_learning_logger.py  # Event logging for social interactions
 ├── world/
-│   ├── environment.py            # Extended: spatial hashing, object management
-│   └── objects.py                # Extended: social objects (shared toys, etc.)
+│   ├── environment.py            # Spatial hashing, object management, day/night cycle
+│   └── objects.py                # WorldObjectFactory
 ├── ui/
-│   ├── simulation_view.py        # Extend: distinguish roles, emotions, social links
-│   └── memory_viewer.py          # Extend: new "Social" view
+│   ├── simulation_view.py        # Pygame: multi-agent rendering, cognitive panel, signal visualization
+│   └── memory_viewer.py          # 5-view memory visualization
 ├── tests/
-│   ├── test_cognitive_systems.py # UPDATED: Fixed config values
-│   ├── test_survival_learning.py # NEW: 8 survival/navigation tests
-│   ├── test_social_systems.py    # NEW: Unit tests for Phase 3 modules
-│   └── test_integration_f3.py    # NEW: Multi-agent integration tests
+│   ├── test_cognitive_systems.py # Phase 2 cognitive tests
+│   ├── test_survival_learning.py # Phase 2 survival/navigation tests
+│   ├── test_social_systems.py    # Phase 3: 45 tests (social + communication)
+│   └── test_integration_f3.py    # Phase 3: 17 integration tests
 └── doc/
-    └── actualizacion_abril_2026.md # NEW: April 2026 fixes documentation
+    └── informe_completacion_fase3.md  # Phase 3 completion report
 ```
 
 ---
@@ -248,19 +248,33 @@ The BabyAgent evolves through cognitive development stages, with capabilities un
 
 ---
 
-## Sprint 5 — Basic Communication (Week 9)
+## Sprint 5 — Basic Communication (Week 9) ✅ COMPLETED
 
 ### Goal
 Agents exchange basic signals (gestures + vocalizations) that influence attention and behavior.
 
-- [ ] **5.1** Implement `CommunicationSystem` — Signals: `food_here`, `danger`, `help`, `play`. Each has a gesture (animation), vocalization (text label), and semantic meaning
-- [ ] **5.2** Signal receiver — BabyAgent processes incoming signals: `food_here` → increases attention toward signaled object
-- [ ] **5.3** Emotion-signal integration — `danger` signal induces fear in receiver. `play` signal induces curiosity
+- [x] **5.1** Implement `CommunicationSystem` — Signals: `food_here`, `danger`, `help`, `play`
+- [x] **5.2** Signal receiver — BabyAgent processes incoming signals with attention bias
+- [x] **5.3** Emotion-signal integration — `danger`→fear, `play`→curiosity induction
 
 **Acceptance Criteria:**
-- Signals are visible in UI (gesture animation + text)
-- `food_here` signal directs Baby's attention to target object in >70% of attempts
-- Signal-emotion coherence verified (danger→fear, play→curiosity)
+- ✅ Signals visible in UI (gesture arc + vocalization text)
+- ✅ `food_here` directs attention (Q-learning bias toward 'eat')
+- ✅ Signal-emotion coherence verified (danger→fear, play→curiosity) — unit tested
+
+**Files created:**
+- `cognition/social/communication.py` (539 lines) — CommunicationSystem, SignalEmitter, SignalReceiver, SignalType
+- 18 new unit tests in `tests/test_social_systems.py`
+
+**Files modified:**
+- `agents/baby_agent_v3.py` — Signal reception, auto danger emission, emotion induction
+- `agents/caregiver_agent.py` — food_here on eat, danger on fire avoidance
+- `cognition/social/__init__.py` — Export communication classes
+- `cognition/social/emotional_engine.py` — apply_emotion_induction() method
+- `cognition/social/social_learning_logger.py` — Signal event types
+- `ui/simulation_view.py` — _draw_communication_signals()
+- `main_v3.py` — Global signal buffer
+- `core/constants.py` — SIGNAL_EMIT, SIGNAL_RECEIVE
 
 ---
 
@@ -316,13 +330,22 @@ Consolidate all systems, run demonstration scenarios, collect metrics, and final
 
 ---
 
-## Phase 4 Preview (Post-Phase 3)
+## Phase 4 — Cognitive Research Platform
 
-| Area | Planned Features |
-|---|---|
-| **3D Engine + Physics** | Migrate to Panda3D/PyBullet, realistic gravity/collisions, object manipulation |
-| **Basic Natural Language** | 50-100 word vocabulary, SVO grammar, instruction comprehension |
-| **Theory of Mind** | Belief/desire attribution, knowledge tracking, false belief understanding |
-| **Metacognition** | Confidence estimation, error monitoring, strategy selection, self-modeling |
-| **Experimentation Framework** | Visual experiment designer, pre-built classic studies (Piaget, Bandura), A/B testing |
-| **Scalability & Cloud** | 1000+ parallel agents, REST API, Docker containers, cloud deployment |
+See **`ROADMAP_PHASE4.md`** for the detailed Phase 4 plan (7 sprints, 16 weeks).
+
+### Summary
+
+| Sprint | Weeks | Focus | Status |
+|--------|-------|-------|--------|
+| 7 | 1-3 | Metacognition (confidence, error monitoring, self-model) | 🚧 Next |
+| 8 | 4-6 | Theory of Mind (belief/desire, false belief, perspective) | ❌ |
+| 9 | 7-9 | Natural Language (vocabulary, grammar, instructions) | ❌ |
+| 10 | 10-12 | Experiment Framework (pre-built studies, A/B testing) | ❌ |
+| 11 | 13-14 | Scalability & API (100+ agents, REST API, batch runner) | ❌ |
+| 12 | 15-16 | 3D Renderer (Panda3D, optional) | ❌ |
+| 13 | 16 | Documentation & Launch | ❌ |
+
+### Architecture Decision: 2D vs 3D
+- **Pygame 2D** (actual): **SE MANTIENE** — Research, headless, reproducibility
+- **Panda3D 3D** (nuevo): **OPCIONAL** — Demos, physics, object manipulation

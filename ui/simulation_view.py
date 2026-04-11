@@ -57,7 +57,7 @@ class SimulationView:
         self.max_history = 20
 
         # Sistema de secciones del panel lateral
-        self.ui_sections = ['Agent Info', 'Stats', 'Time', 'Controls']
+        self.ui_sections = ['Agent Info', 'Stats', 'Development', 'Time', 'Controls']
         self.current_section = 'Agent Info'
 
         # Anadir visualizador de memoria
@@ -245,6 +245,8 @@ class SimulationView:
             self._draw_agent_info(y_offset)
         elif self.current_section == 'Stats':
             self._draw_stats(y_offset)
+        elif self.current_section == 'Development':
+            self._draw_development(y_offset)
         elif self.current_section == 'Time':
             self._draw_time_section(y_offset)
         elif self.current_section == 'Controls':
@@ -331,6 +333,55 @@ class SimulationView:
 
         action_text = self.fonts['small'].render(self.last_action_msg, True, (255, 255, 200))
         self.ui_surface.blit(action_text, (10, y_offset))
+
+    def _draw_development(self, y_offset):
+        """Dibuja informacion de la etapa de desarrollo (Sprint 4)."""
+        dev_title = self.fonts['medium'].render("--- DEVELOPMENT ---", True, Config.COLORS['text'])
+        self.ui_surface.blit(dev_title, (10, y_offset))
+        y_offset += 25
+
+        if hasattr(self.agent, 'development_tracker'):
+            lines = self.agent.development_tracker.get_stage_display_lines()
+            for line in lines:
+                text = self.fonts['small'].render(line, True, Config.COLORS['text'])
+                self.ui_surface.blit(text, (10, y_offset))
+                y_offset += 20
+
+            y_offset += 10
+
+            # Capacidades
+            cap_title = self.fonts['small'].render("--- CAPABILITIES ---", True, (180, 180, 255))
+            self.ui_surface.blit(cap_title, (10, y_offset))
+            y_offset += 20
+
+            stats = self.agent.development_tracker.get_statistics()
+            caps = stats.get('capabilities', {})
+            for cap_name, enabled in caps.items():
+                status = "ON" if enabled else "OFF"
+                color = (100, 255, 100) if enabled else (255, 100, 100)
+                label = f"  {cap_name}: {status}"
+                text = self.fonts['small'].render(label, True, color)
+                self.ui_surface.blit(text, (10, y_offset))
+                y_offset += 18
+
+            y_offset += 10
+
+            # Transiciones
+            if stats.get('total_transitions', 0) > 0:
+                trans_title = self.fonts['small'].render("--- TRANSITIONS ---", True, (180, 180, 255))
+                self.ui_surface.blit(trans_title, (10, y_offset))
+                y_offset += 20
+
+                if 'last_transition' in stats:
+                    lt = stats['last_transition']
+                    trans_line = f"  {lt['from']} -> {lt['to']} (tick {lt['tick']})"
+                    text = self.fonts['small'].render(trans_line, True, (200, 255, 200))
+                    self.ui_surface.blit(text, (10, y_offset))
+                    y_offset += 18
+        else:
+            no_dev = self.fonts['small'].render("Development system not available", True, (255, 100, 100))
+            self.ui_surface.blit(no_dev, (10, y_offset))
+            y_offset += 20
 
     def _draw_stats(self, y_offset):
         """Dibuja estadisticas de la simulacion"""

@@ -11,3 +11,9 @@ from cognition.social.emotional_engine import (
     EmotionalExpressionSystem,
     EmotionalContagion,
 )
+from cognition.social.developmental_stages import (
+    DevelopmentalStageTracker,
+    DevelopmentalStage,
+    StageConfig,
+    StageTransition,
+)

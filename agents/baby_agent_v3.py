@@ -18,6 +18,7 @@ from cognition.social.emotional_engine import (
     EmotionalExpressionSystem,
     EmotionalContagion,
 )
+from cognition.social.developmental_stages import DevelopmentalStageTracker, DevelopmentalStage
 
 
 class BabyAgentV3(BabyAgentV2):
@@ -49,6 +50,9 @@ class BabyAgentV3(BabyAgentV2):
         self.emotional_expression = EmotionalExpressionSystem()
         self.emotional_contagion = EmotionalContagion(max_distance=150.0)
 
+        # Sprint 4: Developmental stage tracker
+        self.development_tracker = DevelopmentalStageTracker()
+
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
 
@@ -63,12 +67,12 @@ class BabyAgentV3(BabyAgentV2):
         return super().move(modified_dx, modified_dy, world)
 
     def perceive(self, world_objects: List, other_agents: Optional[List] = None) -> Dict:
-        """Percepcion extendida con sensores sociales."""
+        """Percepcion extendida con sensores sociales (solo si la etapa lo permite)."""
         # Percepcion del mundo (heredada de V2)
         perception = super().perceive(world_objects)
 
-        # Percepcion social
-        if other_agents is not None:
+        # Sprint 4: Social perception solo habilitada en etapa sensorimotor+
+        if other_agents is not None and self.development_tracker.is_capability_enabled('social_signals'):
             others_excluding_self = [a for a in other_agents if a is not self]
             self.social_perceptions = self.social_sensor.perceive_agents(
                 self.get_position(), others_excluding_self
@@ -78,40 +82,42 @@ class BabyAgentV3(BabyAgentV2):
 
         perception['social'] = [p.to_dict() for p in self.social_perceptions]
 
-        # Registrar observaciones sociales en buffer y en imitation learner
-        for sp in self.social_perceptions:
-            if sp.last_action and sp.last_action != 'unknown':
-                self.observed_actions.append({
-                    'tick': self.age,
-                    'model_id': sp.agent_id,
-                    'model_role': sp.role,
-                    'action': sp.last_action,
-                    'distance': sp.distance,
-                    'model_hunger': sp.hunger,
-                    'model_energy': sp.energy,
-                })
-
-                # Registrar en imitation learner
-                self.imitation_learner.add_observation(
-                    model_role=sp.role,
-                    action=sp.last_action,
-                    reward=0.0,  # Recompensa desconocida, se estima automáticamente
-                    state_context={
+        # Sprint 4: Social observation logging solo si etapa lo permite
+        if self.development_tracker.is_capability_enabled('social_signals'):
+            for sp in self.social_perceptions:
+                if sp.last_action and sp.last_action != 'unknown':
+                    self.observed_actions.append({
+                        'tick': self.age,
+                        'model_id': sp.agent_id,
+                        'model_role': sp.role,
+                        'action': sp.last_action,
                         'distance': sp.distance,
                         'model_hunger': sp.hunger,
                         'model_energy': sp.energy,
-                    }
-                )
+                    })
 
-                # Log de evento de observación social
-                self.social_logger.log_event(
-                    event_type=SocialEventType.SOCIAL_OBSERVATION,
-                    observer_name=self.name,
-                    model_name=sp.agent_id,
-                    model_role=sp.role,
-                    action=sp.last_action,
-                    details={'distance': sp.distance}
-                )
+                    # Sprint 4: Imitation learner solo si etapa lo permite
+                    if self.development_tracker.is_capability_enabled('imitation'):
+                        self.imitation_learner.add_observation(
+                            model_role=sp.role,
+                            action=sp.last_action,
+                            reward=0.0,
+                            state_context={
+                                'distance': sp.distance,
+                                'model_hunger': sp.hunger,
+                                'model_energy': sp.energy,
+                            }
+                        )
+
+                    # Log de evento de observación social
+                    self.social_logger.log_event(
+                        event_type=SocialEventType.SOCIAL_OBSERVATION,
+                        observer_name=self.name,
+                        model_name=sp.agent_id,
+                        model_role=sp.role,
+                        action=sp.last_action,
+                        details={'distance': sp.distance}
+                    )
 
         # Limitar buffer de observaciones
         if len(self.observed_actions) > self.max_observed_actions:
@@ -122,59 +128,84 @@ class BabyAgentV3(BabyAgentV2):
     def choose_action(self, perception: Dict) -> Tuple[str, Dict]:
         """Elige acción con posibilidad de imitación activa y modulación emocional.
 
-        Si hay observaciones sociales suficientes, hay una probabilidad de
-        imitar la mejor acción observada en lugar de usar Q-learning.
-
-        Sprint 3.4: La tasa de exploración (epsilon) se modula por emoción:
-        - Fear: reduce exploración 60% (modificador 0.4)
-        - Curiosity: aumenta exploración 30% (modificador 1.3)
+        Sprint 4: Imitación y Q-learning solo disponibles si la etapa lo permite.
         """
         # Sprint 3.4: Modular exploration rate based on current emotion
         emotion_modifier = self.emotional_machine.get_exploration_modifier()
         base_exploration = self.learning_params['exploration_rate']
-        self.q_learning.exploration_rate = base_exploration * emotion_modifier
 
-        # Intentar imitación activa si hay suficientes observaciones
-        if (len(self.observed_actions) >= 5 and
-                random.random() < self.imitation_probability):
+        # Sprint 4: Imitation solo si etapa lo permite
+        if self.development_tracker.is_capability_enabled('imitation'):
+            self.q_learning.exploration_rate = base_exploration * emotion_modifier
 
-            # Buscar mejor acción para imitar del caregiver (máxima confianza)
-            best_action = self.imitation_learner.get_best_imitation_action(
-                model_role='caregiver', min_observations=2
-            )
+            # Intentar imitación activa si hay suficientes observaciones
+            if (len(self.observed_actions) >= 5 and
+                    random.random() < self.imitation_probability):
 
-            # Si no hay buena acción de caregiver, intentar cualquier modelo
-            if best_action is None:
+                # Buscar mejor acción para imitar del caregiver (máxima confianza)
                 best_action = self.imitation_learner.get_best_imitation_action(
-                    min_observations=3
+                    model_role='caregiver', min_observations=2
                 )
 
-            if best_action and best_action in self.q_learning.action_space:
-                # Log de decisión de imitación
-                self.social_logger.log_event(
-                    event_type=SocialEventType.SOCIAL_IMITATION,
-                    observer_name=self.name,
-                    model_name='active_imitation',
-                    model_role='caregiver',
-                    action=best_action,
-                    reward=0.0,
-                    details={'type': 'active_imitation'}
-                )
+                # Si no hay buena acción de caregiver, intentar cualquier modelo
+                if best_action is None:
+                    best_action = self.imitation_learner.get_best_imitation_action(
+                        min_observations=3
+                    )
 
-                decision_info = {
-                    'action': best_action,
-                    'is_exploration': False,
-                    'is_imitation': True,
-                    'q_value': 0.0,
-                    'memory_influence': {'strength': 0, 'suggested_action': None},
-                    'similar_memories_count': 0,
-                    'curiosity_level': self.curiosity_module.current_curiosity,
-                    'state_features': perception.get('combined_state', ()),
-                }
-                return best_action, decision_info
+                if best_action and best_action in self.q_learning.action_space:
+                    # Log de decisión de imitación
+                    self.social_logger.log_event(
+                        event_type=SocialEventType.SOCIAL_IMITATION,
+                        observer_name=self.name,
+                        model_name='active_imitation',
+                        model_role='caregiver',
+                        action=best_action,
+                        reward=0.0,
+                        details={'type': 'active_imitation'}
+                    )
+
+                    decision_info = {
+                        'action': best_action,
+                        'is_exploration': False,
+                        'is_imitation': True,
+                        'q_value': 0.0,
+                        'memory_influence': {'strength': 0, 'suggested_action': None},
+                        'similar_memories_count': 0,
+                        'curiosity_level': self.curiosity_module.current_curiosity,
+                        'state_features': perception.get('combined_state', ()),
+                    }
+                    return best_action, decision_info
+
+        # Sprint 4: En etapa Reflex, solo acciones innatas permitidas
+        if self.development_tracker.current_stage == DevelopmentalStage.REFLEX:
+            return self._choose_reflex_action(perception)
 
         # Delegar a V2 para decisión normal (Q-learning + memoria + curiosidad)
-        return super().choose_action(perception)
+        # Sprint 4: Q-learning solo si etapa lo permite
+        if self.development_tracker.is_capability_enabled('q_learning'):
+            self.q_learning.exploration_rate = base_exploration * emotion_modifier
+            return super().choose_action(perception)
+        else:
+            # Sin Q-learning: acción aleatoria innata
+            return self._choose_reflex_action(perception)
+
+    def _choose_reflex_action(self, perception: Dict) -> Tuple[str, Dict]:
+        """Elige una acción innata aleatoria para etapa Reflex.
+
+        Incluye 'eat' como acción posible para permitir supervivencia básica.
+        """
+        reflex_actions = ['cry', 'move_up', 'move_down', 'move_left', 'move_right', 'explore', 'eat']
+        action = random.choice(reflex_actions)
+        decision_info = {
+            'action': action,
+            'is_exploration': True,
+            'is_imitation': False,
+            'q_value': 0.0,
+            'stage_limited': True,
+            'current_stage': self.development_tracker.current_stage.name,
+        }
+        return action, decision_info
 
     def execute_action(self, action: str, world, other_agents: Optional[List] = None) -> Tuple[bool, str, float]:
         """Ejecuta accion (sobrescribe V2 para aceptar other_agents en perceive)."""
@@ -258,18 +289,32 @@ class BabyAgentV3(BabyAgentV2):
                         )
                     break
 
-        # Almacenar en memoria episódica (marcar como vicaria si fue imitación)
-        from cognition.memory.episodic_memory import MemoryEvent
-        memory_event = MemoryEvent(
-            timestamp=time.time(),
-            state_before=self._get_current_state_dict(),
-            action=action,
-            reward=reward,
-            state_after=self._get_current_state_dict(),
-            importance=abs(reward),
-            is_vicarious=was_imitation,
-        )
-        self.episodic_memory.add(memory_event)
+        # Sprint 4: Registrar hitos para desarrollo (eat success)
+        if action == 'eat' and success:
+            self.development_tracker.record_eat_success()
+
+        # Sprint 4: Registrar imitación exitosa
+        if was_imitation and success:
+            self.development_tracker.record_imitation(action)
+
+        # Sprint 4: Verificar transiciones de etapa
+        stage_transition = self.development_tracker.check_milestones(self.age)
+        if stage_transition is not None:
+            self._on_stage_transition(stage_transition)
+
+        # Almacenar en memoria episódica (solo si etapa lo permite, marcar como vicaria si fue imitación)
+        if self.development_tracker.is_capability_enabled('episodic_memory'):
+            from cognition.memory.episodic_memory import MemoryEvent
+            memory_event = MemoryEvent(
+                timestamp=time.time(),
+                state_before=self._get_current_state_dict(),
+                action=action,
+                reward=reward,
+                state_after=self._get_current_state_dict(),
+                importance=abs(reward),
+                is_vicarious=was_imitation,
+            )
+            self.episodic_memory.add(memory_event)
 
         self.previous_state = self._get_current_state_tuple()
         self.previous_action = action
@@ -321,11 +366,39 @@ class BabyAgentV3(BabyAgentV2):
         return stats
 
     def get_cognitive_statistics(self) -> Dict:
-        """Estadisticas completas incluyendo sociales."""
+        """Estadisticas completas incluyendo sociales y desarrollo."""
         stats = super().get_cognitive_statistics()
         stats['social'] = self.get_social_statistics()
         stats['emotional'] = self.get_emotional_statistics()
+        stats['development'] = self.development_tracker.get_statistics()
         return stats
+
+    def _on_stage_transition(self, transition):
+        """Maneja una transición de etapa de desarrollo.
+
+        Args:
+            transition: StageTransition con detalles de la transición.
+        """
+        # Activar sistemas según la nueva etapa
+        new_stage = transition.to_stage
+
+        if new_stage.value >= 1:  # Sensorimotor+
+            self.cognitive_state['memory_enabled'] = True
+            self.cognitive_state['learning_enabled'] = True
+            print(f"[Development] Episodic memory and Q-learning ENABLED")
+
+        if new_stage.value >= 2:  # Preoperational+
+            self.cognitive_state['social_enabled'] = True
+            print(f"[Development] Social systems and imitation ENABLED")
+
+        # Log visual en consola
+        print(f"\n{'='*60}")
+        print(f"🧒 DEVELOPMENT STAGE TRANSITION!")
+        print(f"   From: {transition.from_stage.name}")
+        print(f"   To:   {transition.to_stage.name}")
+        print(f"   Milestone: {transition.milestone_name}")
+        print(f"   Tick: {transition.tick}")
+        print(f"{'='*60}\n")
 
     def _build_emotion_context(self) -> Dict:
         """Construye el contexto para el motor emocional."""

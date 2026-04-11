@@ -172,6 +172,11 @@ def run_headless_simulation(ticks=1000):
     baby_cognitive_stats = {}
     if baby and hasattr(baby, 'get_cognitive_statistics'):
         baby_cognitive_stats = baby.get_cognitive_statistics()
+
+    # Development stats (Sprint 4)
+    dev_stats = {}
+    if hasattr(baby, 'development_tracker'):
+        dev_stats = baby.development_tracker.get_statistics()
     
     # Final report
     print("\n" + "=" * 70)
@@ -209,7 +214,7 @@ def run_headless_simulation(ticks=1000):
             print(f"   Hunger: {agent_stats.get('hunger', 'N/A'):.2f}")
             print(f"   Energy: {agent_stats.get('energy', 'N/A'):.2f}")
             print(f"   State: {agent_stats.get('state', 'N/A')}")
-        
+
         if 'memory' in baby_cognitive_stats:
             mem_stats = baby_cognitive_stats['memory']
             print(f"\n   Memory Systems:")
@@ -219,7 +224,7 @@ def run_headless_simulation(ticks=1000):
                 print(f"     Semantic concepts: {mem_stats['semantic'].get('concepts', 0)}")
             if 'working' in mem_stats:
                 print(f"     Working memory items: {mem_stats['working'].get('count', 0)}")
-        
+
         if 'learning' in baby_cognitive_stats:
             learn_stats = baby_cognitive_stats['learning']
             print(f"\n   Learning:")
@@ -227,6 +232,28 @@ def run_headless_simulation(ticks=1000):
                 print(f"     Q-table entries: {learn_stats['q_table_size']}")
             if 'total_episodes' in learn_stats:
                 print(f"     Learning episodes: {learn_stats['total_episodes']}")
+
+    # Development stats (Sprint 4)
+    if dev_stats:
+        print(f"\n🧒 Development (Sprint 4):")
+        print(f"   Current Stage: {dev_stats['current_stage']}")
+        print(f"   Apples Eaten: {dev_stats['apples_eaten']}")
+        print(f"   Total Imitations: {dev_stats['total_imitations']}")
+        print(f"   Unique Imitated Actions: {dev_stats['unique_imitated_actions']}")
+        print(f"   Transitions: {dev_stats['total_transitions']}")
+        if 'last_transition' in dev_stats:
+            lt = dev_stats['last_transition']
+            print(f"   Last: {lt['from']} -> {lt['to']} (tick {lt['tick']})")
+
+        caps = dev_stats.get('capabilities', {})
+        cap_strs = [k for k, v in caps.items() if v]
+        print(f"   Active Capabilities: {', '.join(cap_strs)}")
+
+        mp = dev_stats.get('milestone_progress', {})
+        if mp.get('next_stage'):
+            print(f"   Next: {mp['next_stage']} ({mp['progress']*100:.0f}%)")
+        else:
+            print(f"   Stage: MAX REACHED")
     
     # Save detailed results to JSON
     results = {
@@ -235,6 +262,7 @@ def run_headless_simulation(ticks=1000):
         'simulation_stats': stats,
         'population_stats': pop_stats,
         'baby_cognitive_stats': baby_cognitive_stats,
+        'development_stats': dev_stats,
         'elapsed_time': elapsed_time,
         'ticks_per_second': stats['total_ticks'] / max(elapsed_time, 0.001),
     }

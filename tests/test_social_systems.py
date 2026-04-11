@@ -633,3 +633,273 @@ class TestBabyAgentV3Imitation(unittest.TestCase):
         stats = self.baby.get_social_statistics()
         self.assertIn('imitation', stats)
         self.assertIn('social_learning', stats)
+
+
+# ------------------------------------------------------------------
+# Sprint 4: Developmental Stages Tests
+# ------------------------------------------------------------------
+
+from cognition.social.developmental_stages import (
+    DevelopmentalStageTracker,
+    DevelopmentalStage,
+    StageConfig,
+    STAGE_CONFIGS,
+)
+
+
+class TestDevelopmentalStageTracker(unittest.TestCase):
+    """Tests unitarios para el DevelopmentalStageTracker (Sprint 4)."""
+
+    def setUp(self):
+        self.tracker = DevelopmentalStageTracker()
+
+    def test_initial_stage_is_reflex(self):
+        """El tracker debe iniciar en etapa Reflex."""
+        self.assertEqual(self.tracker.current_stage, DevelopmentalStage.REFLEX)
+        self.assertEqual(self.tracker.current_stage.value, 0)
+
+    def test_reflex_stage_capabilities(self):
+        """Etapa Reflex solo tiene capacidades basicas."""
+        config = self.tracker.stage_config
+        self.assertFalse(config.episodic_memory_enabled)
+        self.assertFalse(config.q_learning_enabled)
+        self.assertFalse(config.imitation_enabled)
+        self.assertFalse(config.social_signals_enabled)
+        self.assertFalse(config.curiosity_enabled)
+
+    def test_reflex_allowed_actions(self):
+        """Etapa Reflex solo permite acciones innatas (incluyendo eat para supervivencia)."""
+        allowed = self.tracker.get_allowed_actions()
+        self.assertIn('cry', allowed)
+        self.assertIn('move_up', allowed)
+        self.assertIn('eat', allowed)  # Added for survival
+        self.assertNotIn('seek_food', allowed)
+        self.assertNotIn('navigate_to_food', allowed)
+
+    def test_is_action_allowed_reflex(self):
+        """Verificar is_action_allowed en etapa Reflex."""
+        self.assertTrue(self.tracker.is_action_allowed('cry'))
+        self.assertTrue(self.tracker.is_action_allowed('move_up'))
+        self.assertTrue(self.tracker.is_action_allowed('eat'))  # Survival
+        self.assertFalse(self.tracker.is_action_allowed('navigate_to_food'))
+
+    def test_record_eat_success(self):
+        """Registrar comidas exitosas."""
+        initial = self.tracker.apples_eaten
+        self.tracker.record_eat_success()
+        self.assertEqual(self.tracker.apples_eaten, initial + 1)
+        self.assertEqual(self.tracker.total_eat_actions, initial + 1)
+
+    def test_record_imitation(self):
+        """Registrar imitaciones exitosas."""
+        self.tracker.record_imitation('eat')
+        self.assertIn('eat', self.tracker.imitated_actions)
+        self.assertEqual(self.tracker.total_imitations, 1)
+
+    def test_stage_0_to_1_transition(self):
+        """Transicion a Sensorimotor al comer 10 manzanas."""
+        for _ in range(10):
+            self.tracker.record_eat_success()
+
+        transition = self.tracker.check_milestones(100)
+        self.assertIsNotNone(transition)
+        self.assertEqual(transition.from_stage, DevelopmentalStage.REFLEX)
+        self.assertEqual(transition.to_stage, DevelopmentalStage.SENSORIMOTOR)
+        self.assertEqual(self.tracker.current_stage, DevelopmentalStage.SENSORIMOTOR)
+
+    def test_no_transition_without_enough_apples(self):
+        """Sin 10 manzanas, no hay transicion."""
+        for _ in range(9):
+            self.tracker.record_eat_success()
+
+        transition = self.tracker.check_milestones(100)
+        self.assertIsNone(transition)
+
+    def test_sensorimotor_capabilities(self):
+        """Sensorimotor habilita memoria episodica y Q-learning."""
+        # Transicionar a Sensorimotor
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        self.assertTrue(self.tracker.is_capability_enabled('episodic_memory'))
+        self.assertTrue(self.tracker.is_capability_enabled('q_learning'))
+        self.assertTrue(self.tracker.is_capability_enabled('curiosity'))
+        self.assertFalse(self.tracker.is_capability_enabled('imitation'))
+        self.assertFalse(self.tracker.is_capability_enabled('social_signals'))
+
+    def test_stage_1_to_2_transition(self):
+        """Transicion a Preoperational al imitar 5 acciones diferentes."""
+        # Primero a Sensorimotor
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        # Imitar 5 acciones diferentes
+        for action in ['eat', 'drink', 'rest', 'move_up', 'explore']:
+            self.tracker.record_imitation(action)
+
+        transition = self.tracker.check_milestones(200)
+        self.assertIsNotNone(transition)
+        self.assertEqual(transition.to_stage, DevelopmentalStage.PREOPERATIONAL)
+        self.assertEqual(self.tracker.current_stage, DevelopmentalStage.PREOPERATIONAL)
+
+    def test_no_transition_without_enough_imitations(self):
+        """Sin 5 imitaciones diferentes, no hay transicion a Preoperational."""
+        # Primero a Sensorimotor
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        # Solo 4 imitaciones diferentes
+        for action in ['eat', 'drink', 'rest', 'move_up']:
+            self.tracker.record_imitation(action)
+
+        transition = self.tracker.check_milestones(200)
+        self.assertIsNone(transition)
+
+    def test_preoperational_capabilities(self):
+        """Preoperational habilita todo."""
+        # Transicionar a Sensorimotor
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        # Transicionar a Preoperational
+        for action in ['eat', 'drink', 'rest', 'move_up', 'explore']:
+            self.tracker.record_imitation(action)
+        self.tracker.check_milestones(200)
+
+        self.assertTrue(self.tracker.is_capability_enabled('episodic_memory'))
+        self.assertTrue(self.tracker.is_capability_enabled('semantic_memory'))
+        self.assertTrue(self.tracker.is_capability_enabled('q_learning'))
+        self.assertTrue(self.tracker.is_capability_enabled('imitation'))
+        self.assertTrue(self.tracker.is_capability_enabled('social_signals'))
+        self.assertTrue(self.tracker.is_capability_enabled('curiosity'))
+
+    def test_milestone_progress_reflex(self):
+        """Progreso del hito en etapa Reflex."""
+        progress = self.tracker.get_milestone_progress()
+        self.assertEqual(progress['current_stage'], 'Reflex')
+        self.assertEqual(progress['next_stage'], 'Sensorimotor')
+        self.assertEqual(progress['current_value'], 0)
+        self.assertEqual(progress['target_value'], 10)
+        self.assertEqual(progress['progress'], 0.0)
+
+        # Avanzar progreso
+        for _ in range(5):
+            self.tracker.record_eat_success()
+        progress = self.tracker.get_milestone_progress()
+        self.assertEqual(progress['progress'], 0.5)
+
+    def test_milestone_progress_sensorimotor(self):
+        """Progreso del hito en etapa Sensorimotor."""
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        progress = self.tracker.get_milestone_progress()
+        self.assertEqual(progress['current_stage'], 'Sensorimotor')
+        self.assertEqual(progress['next_stage'], 'Preoperational')
+        self.assertEqual(progress['target_value'], 5)
+
+    def test_max_stage_reached(self):
+        """En etapa maxima, no hay siguiente etapa."""
+        # Transicionar a Sensorimotor
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        # Transicionar a Preoperational
+        for action in ['eat', 'drink', 'rest', 'move_up', 'explore']:
+            self.tracker.record_imitation(action)
+        self.tracker.check_milestones(200)
+
+        progress = self.tracker.get_milestone_progress()
+        self.assertIsNone(progress['next_stage'])
+        self.assertEqual(progress['progress'], 1.0)
+
+    def test_transitions_are_recorded(self):
+        """Las transiciones se registran en el historial."""
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+
+        self.assertEqual(len(self.tracker.transitions), 1)
+        self.assertEqual(self.tracker.transitions[0].from_stage, DevelopmentalStage.REFLEX)
+        self.assertEqual(self.tracker.transitions[0].to_stage, DevelopmentalStage.SENSORIMOTOR)
+
+    def test_get_statistics(self):
+        """get_statistics devuelve dict completo."""
+        stats = self.tracker.get_statistics()
+        self.assertIn('current_stage', stats)
+        self.assertIn('apples_eaten', stats)
+        self.assertIn('total_imitations', stats)
+        self.assertIn('capabilities', stats)
+        self.assertIn('milestone_progress', stats)
+
+    def test_get_stage_display_lines(self):
+        """get_stage_display_lines devuelve lista de strings no vacia."""
+        lines = self.tracker.get_stage_display_lines()
+        self.assertIsInstance(lines, list)
+        self.assertGreater(len(lines), 0)
+        self.assertTrue(all(isinstance(line, str) for line in lines))
+
+    def test_reset(self):
+        """reset devuelve tracker a estado inicial."""
+        for _ in range(10):
+            self.tracker.record_eat_success()
+        self.tracker.check_milestones(100)
+        self.tracker.reset()
+
+        self.assertEqual(self.tracker.current_stage, DevelopmentalStage.REFLEX)
+        self.assertEqual(self.tracker.apples_eaten, 0)
+        self.assertEqual(len(self.tracker.imitated_actions), 0)
+        self.assertEqual(len(self.tracker.transitions), 0)
+
+    def test_no_double_transition(self):
+        """No se transiciona dos veces desde la misma etapa."""
+        for _ in range(10):
+            self.tracker.record_eat_success()
+
+        t1 = self.tracker.check_milestones(100)
+        self.assertIsNotNone(t1)
+
+        t2 = self.tracker.check_milestones(101)
+        self.assertIsNone(t2)
+
+
+class TestBabyAgentV3DevelopmentIntegration(unittest.TestCase):
+    """Tests de integracion del development tracker en BabyAgentV3."""
+
+    def setUp(self):
+        self.baby = BabyAgentV3(100, 100, "TestBaby")
+        self.world = MockWorld()
+        self.caregiver = CaregiverAgent(120, 100, "TestCaregiver")
+
+    def test_development_tracker_exists(self):
+        """BabyAgentV3 tiene development_tracker."""
+        self.assertIsNotNone(self.baby.development_tracker)
+        self.assertIsInstance(self.baby.development_tracker, DevelopmentalStageTracker)
+
+    def test_starts_in_reflex(self):
+        """Baby inicia en etapa Reflex."""
+        self.assertEqual(
+            self.baby.development_tracker.current_stage,
+            DevelopmentalStage.REFLEX
+        )
+
+    def test_reflex_choose_action(self):
+        """En Reflex, choose_action devuelve accion innata."""
+        perception = {'combined_state': ()}
+        action, decision_info = self.baby.choose_action(perception)
+
+        reflex_actions = {'cry', 'move_up', 'move_down', 'move_left', 'move_right', 'explore'}
+        self.assertIn(action, reflex_actions)
+        self.assertTrue(decision_info.get('stage_limited', False))
+
+    def test_cognitive_stats_include_development(self):
+        """get_cognitive_statistics incluye development."""
+        stats = self.baby.get_cognitive_statistics()
+        self.assertIn('development', stats)
+        self.assertIn('current_stage', stats['development'])

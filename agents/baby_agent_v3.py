@@ -21,6 +21,14 @@ from cognition.social.emotional_engine import (
 from cognition.social.developmental_stages import DevelopmentalStageTracker, DevelopmentalStage
 from cognition.social.communication import CommunicationSystem, SignalType
 
+# Sprint 7: Metacognition
+from cognition.metacognition import (
+    ConfidenceEstimator,
+    ErrorMonitor,
+    StrategySelector,
+    SelfModel,
+)
+
 
 class BabyAgentV3(BabyAgentV2):
     """Agente bebe de Fase 3: mantiene todos los sistemas cognitivos de V2
@@ -57,6 +65,12 @@ class BabyAgentV3(BabyAgentV2):
         # Sprint 5: Communication system
         self.communication_system = CommunicationSystem(self, signal_radius=200.0)
         self.received_signal_effects: List[Dict] = []
+
+        # Sprint 7: Metacognition systems
+        self.confidence_estimator = ConfidenceEstimator()
+        self.error_monitor = ErrorMonitor()
+        self.strategy_selector = StrategySelector()
+        self.self_model = SelfModel(agent_role=self.role)
 
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
@@ -389,6 +403,33 @@ class BabyAgentV3(BabyAgentV2):
         # Actualizar estado interno (incrementa age, metabolismo, etc.)
         self.update_internal_state()
 
+        # Sprint 7: Actualizar metacognición
+        self.confidence_estimator.update(action, reward, self._get_current_state_tuple(), self.age)
+        error_event = self.error_monitor.update(action, reward, self.age)
+        self.self_model.update_skill(action, success, reward, self.age)
+
+        # Si hay error detectado, ajustar comportamiento
+        if error_event:
+            # Aumentar exploración temporalmente
+            self.learning_params['exploration_rate'] = min(
+                0.5,
+                self.learning_params['exploration_rate'] + self.error_monitor.get_exploration_boost()
+            )
+
+        # Sprint 7: Seleccionar estrategia metacognitiva
+        avg_confidence = self.confidence_estimator.get_average_confidence(self.age)
+        alert_level = self.error_monitor.alert_level
+        context = {
+            'nearby_agents': len(self.social_perceptions),
+        }
+        self._current_strategy = self.strategy_selector.select_strategy(
+            avg_confidence, alert_level, context
+        )
+
+        # Snapshot de confianza periódico
+        if self.age % 50 == 0:
+            self.confidence_estimator.record_confidence_snapshot(self.age)
+
         return success, msg, reward
 
     def _approach_role(self, target_role: str, world) -> Tuple[bool, str]:
@@ -432,11 +473,20 @@ class BabyAgentV3(BabyAgentV2):
         return stats
 
     def get_cognitive_statistics(self) -> Dict:
-        """Estadisticas completas incluyendo sociales y desarrollo."""
+        """Estadisticas completas incluyendo sociales, desarrollo y metacognición."""
         stats = super().get_cognitive_statistics()
         stats['social'] = self.get_social_statistics()
         stats['emotional'] = self.get_emotional_statistics()
         stats['development'] = self.development_tracker.get_statistics()
+
+        # Sprint 7: Metacognición
+        stats['metacognition'] = {
+            'confidence': self.confidence_estimator.get_statistics(),
+            'errors': self.error_monitor.get_statistics(),
+            'strategy': self.strategy_selector.get_statistics(),
+            'self_model': self.self_model.get_statistics(),
+            'current_strategy': self._current_strategy.value if hasattr(self, '_current_strategy') else 'unknown',
+        }
         return stats
 
     def _on_stage_transition(self, transition):

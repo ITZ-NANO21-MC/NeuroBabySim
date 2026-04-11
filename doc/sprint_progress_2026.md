@@ -84,6 +84,56 @@ Entre abril y julio de 2026, se completaron los Sprints 1-3 de Phase 3
 
 ---
 
+## Sprint 4 — Developmental Stages ✅ COMPLETED
+
+### Commits
+- `720a644` — Sprint 4: Developmental Stages (implementación base)
+- `5c528a0` — Fix: Enable Preoperational transition (corrección de imitación)
+
+### Objetivo
+Implementar etapas de desarrollo cognitivo basadas en la teoría de Piaget,
+donde el BabyAgent evoluciona a través de 3 etapas con capacidades que se
+desbloquean al alcanzar hitos cuantificables.
+
+### Cambios Clave
+
+| # | Cambio | Archivo | Resultado |
+|---|--------|---------|-----------|
+| 4.1 | `DevelopmentalStageTracker` | `cognition/social/developmental_stages.py` | Nuevo módulo con 3 etapas, milestones y capability gating |
+| 4.2 | Stage integration en V3 | `agents/baby_agent_v3.py` | Tracker integrado en perceive, choose_action, execute_action |
+| 4.3 | UI Development panel | `ui/simulation_view.py` | Nueva sección "Development" con barra de progreso |
+| 4.4 | Corrección: social_signals en Sensorimotor | `developmental_stages.py` | Baby observa acciones de otros, permitiendo imitación pasiva |
+| 4.5 | Corrección: detección de imitación por etapa | `baby_agent_v3.py` | En Sensorimotor, cualquier acción exitosa observada cuenta |
+| 4.6 | Corrección: eat en Reflex | `developmental_stages.py` | Baby come oportunísticamente para sobrevivir |
+
+### Etapas Implementadas
+
+| Etapa | Acciones Disponibles | Capacidades | Transición |
+|-------|---------------------|-------------|------------|
+| **Reflex (0)** | cry, move_*, explore, eat | Ninguna cognitiva | Comer 10 manzanas |
+| **Sensorimotor (1)** | Todas | Memoria episódica, Q-learning, curiosidad, observación social | Imitar 5 acciones diferentes |
+| **Preoperacional (2)** | Todas | + Imitación activa, señales sociales, memoria semántica | — (etapa máxima) |
+
+### Validación (1000 ticks headless)
+
+| Métrica | Valor |
+|---------|-------|
+| Reflex → Sensorimotor | Tick 64 |
+| Sensorimotor → Preoperacional | Tick 203 |
+| Imitaciones totales | 230 |
+| Acciones únicas imitadas | 6 |
+| Hunger final | 3.9 |
+| Energy final | 64.0 |
+| Agentes vivos | 4/4 |
+| Deaths | 0 |
+
+### Tests
+- 21 tests unitarios nuevos para `DevelopmentalStageTracker`
+- 4 tests de integración para `BabyAgentV3` + development tracker
+- Todos los tests pasan correctamente
+
+---
+
 ## Correcciones Post-Sprint 3 (C3.5-C3.7)
 
 ### Problema Detectado

@@ -1,8 +1,12 @@
 # main_v3.py
-"""NeuroBabySimulator V3 — Phase 3: Multi-Agent Social Simulation.
+"""NeuroBabySimulator V3 — Phase 3 + Phase 4: Multi-Agent Cognitive Research Platform.
 
 Entrypoint para la simulacion con sistema multi-agente,
-incluyendo BabyAgentV3, CaregiverAgent, PeerAgent y StrangerAgent.
+incluyendo BabyAgentV3 con sistemas cognitivos completos:
+- Phase 2: Memory, perception, Q-learning, curiosity
+- Phase 3: Social sensor, imitation, emotions, development, communication
+- Phase 4: Metacognition (confidence, error monitoring, strategy, self-model)
+           Theory of Mind (beliefs, desires, knowledge, false belief, perspective)
 """
 
 import pygame
@@ -109,15 +113,13 @@ class NeuroBabySimulatorV3:
             'social_encounters': 0,
         }
 
-        print("=== Neuro Baby Simulator - Phase 3 ===")
-        print("Multi-Agent Social Simulation!")
+        print("=== Neuro Baby Simulator — Phase 3 + Phase 4 ===")
+        print("Multi-Agent Cognitive Research Platform!")
         print(f"\nPopulation: {self.population_config}")
-        print("\nNew Features:")
-        print("  - Multi-agent population (Baby, Caregiver, Peer, Stranger)")
-        print("  - Social Sensor (detect nearby agents)")
-        print("  - Role-based rendering (different shapes/colors)")
-        print("  - Social connection visualization")
-        print("  - Observed actions buffer (foundation for imitation)")
+        print("\nFeatures:")
+        print("  Phase 2: Memory (episodic/semantic/working), Q-learning, curiosity")
+        print("  Phase 3: Social sensor, imitation, emotions, development, communication")
+        print("  Phase 4: Metacognition, Theory of Mind (beliefs/desires/knowledge)")
         print("\nControls: D=debug, M=cognitive panel, SPACE=pause, R=reset, ESC=quit")
 
     def run(self):
@@ -380,6 +382,14 @@ class NeuroBabySimulatorV3:
                   f"Energy={stats['agent']['energy']:.1f}")
             if 'social' in stats:
                 print(f"Social: {stats['social']}")
+            if 'metacognition' in stats:
+                mc = stats['metacognition']
+                print(f"Metacognition: strategy={mc.get('current_strategy', 'N/A')}, "
+                      f"confidence={mc.get('confidence', {}).get('average_confidence', 0):.2f}")
+            if 'theory_of_mind' in stats:
+                tom = stats['theory_of_mind']
+                print(f"Theory of Mind: beliefs={tom.get('beliefs', {}).get('total_attributed_beliefs', 0)}, "
+                      f"knowledge={tom.get('knowledge', {}).get('total_facts_tracked', 0)}")
 
     def _save_final_logs(self):
         """Guardar logs finales."""

@@ -12,3 +12,4 @@ from cognition.metacognition.confidence import ConfidenceEstimator
 from cognition.metacognition.error_monitor import ErrorMonitor
 from cognition.metacognition.strategy_selector import StrategySelector, Strategy
 from cognition.metacognition.self_model import SelfModel
+from cognition.metacognition.learning_to_learn import LearningToLearn

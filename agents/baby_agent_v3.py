@@ -27,6 +27,7 @@ from cognition.metacognition import (
     ErrorMonitor,
     StrategySelector,
     SelfModel,
+    LearningToLearn,
 )
 
 # Sprint 8: Theory of Mind
@@ -36,6 +37,15 @@ from cognition.theory_of_mind import (
     KnowledgeTracker,
     FalseBeliefDetector,
     VisualPerspectiveTaking,
+)
+
+# Sprint 9: Basic Natural Language
+from cognition.language import (
+    Vocabulary,
+    GrammarEngine,
+    InstructionComprehension,
+    WordLearning,
+    ProductionSystem,
 )
 
 
@@ -80,6 +90,11 @@ class BabyAgentV3(BabyAgentV2):
         self.error_monitor = ErrorMonitor()
         self.strategy_selector = StrategySelector()
         self.self_model = SelfModel(agent_role=self.role)
+        self.learning_to_learn = LearningToLearn(
+            self.q_learning, 
+            self.error_monitor, 
+            self.confidence_estimator
+        )
 
         # Sprint 8: Theory of Mind systems
         self.belief_attribution = BeliefAttribution(observer_id=self.name)
@@ -87,6 +102,13 @@ class BabyAgentV3(BabyAgentV2):
         self.knowledge_tracker = KnowledgeTracker(observer_id=self.name)
         self.false_belief_detector = FalseBeliefDetector(self.knowledge_tracker)
         self.visual_perspective = VisualPerspectiveTaking()
+
+        # Sprint 9: Language systems
+        self.vocabulary = Vocabulary() # Bebé empieza sin palabras
+        self.grammar_engine = GrammarEngine(self.vocabulary)
+        self.instruction_comprehension = InstructionComprehension(self.grammar_engine)
+        self.word_learning = WordLearning(self.vocabulary)
+        self.production_system = ProductionSystem(self.grammar_engine)
 
         # Probabilidad de imitación activa (aumenta con observaciones)
         self.imitation_probability = 0.30  # 30% base chance de imitar (AUMENTADO de 0.15)
@@ -154,26 +176,60 @@ class BabyAgentV3(BabyAgentV2):
                         details={'distance': sp.distance}
                     )
 
+                    target_loc = sp.position
+                    if 'navigate_to_' in sp.last_action:
+                        obj_type_str = sp.last_action.replace('navigate_to_', '')
+                        if obj_type_str == 'food': obj_type_str = 'apple'
+                        nearest_dist = float('inf')
+                        for obj in world_objects:
+                            o_type = obj['type'].value if hasattr(obj['type'], 'value') else str(obj['type'])
+                            if o_type == obj_type_str:
+                                ox, oy = obj['position']
+                                dist = np.sqrt((sp.position[0] - ox)**2 + (sp.position[1] - oy)**2)
+                                if dist < nearest_dist:
+                                    nearest_dist = dist
+                                    target_loc = (ox, oy)
+
                     # Sprint 8: Theory of Mind — registrar observaciones para ToM
                     self.belief_attribution.record_observation(
                         target_id=sp.agent_id,
                         action=sp.last_action,
-                        target_location=sp.position,
+                        target_location=target_loc,
                         current_tick=self.age
                     )
+                    # Inferir object_type y reward basado en la acción para DesireAttribution
+                    inferred_obj = None
+                    inferred_reward = 0.0
+                    action_str = sp.last_action
+                    if 'eat' in action_str or 'food' in action_str or 'apple' in action_str:
+                        inferred_obj = 'apple'
+                        if action_str == 'eat': inferred_reward = 1.0
+                    elif 'drink' in action_str or 'water' in action_str:
+                        inferred_obj = 'water'
+                        if action_str == 'drink': inferred_reward = 1.0
+                    elif 'rest' in action_str or 'bed' in action_str:
+                        inferred_obj = 'bed'
+                        if action_str == 'rest': inferred_reward = 1.0
+
                     self.desire_attribution.record_action_pattern(
                         target_id=sp.agent_id,
                         action=sp.last_action,
+                        object_type=inferred_obj,
+                        reward_received=inferred_reward,
                         current_tick=self.age
                     )
+                    
                     # Knowledge tracking: si el bebé ve al agente cerca de un objeto,
                     # el agente sabe sobre ese objeto
-                    for obj_type in ('apple', 'fire', 'water', 'bed'):
-                        if sp.distance < 50:  # Agente muy cerca de algo
+                    for obj in world_objects:
+                        ox, oy = obj['position']
+                        dist_agent_obj = np.sqrt((sp.position[0] - ox)**2 + (sp.position[1] - oy)**2)
+                        if dist_agent_obj < 80:  # Agente está cerca de este objeto
+                            obj_type = obj['type'].value if hasattr(obj['type'], 'value') else str(obj['type'])
                             self.knowledge_tracker.record_seen(
                                 agent_id=sp.agent_id,
                                 fact=obj_type,
-                                location=sp.position,
+                                location=(ox, oy),
                                 current_tick=self.age
                             )
 
@@ -201,6 +257,41 @@ class BabyAgentV3(BabyAgentV2):
                 self.communication_system.receiver.add_attention_effect(
                     effect, self.age
                 )
+                
+                # Sprint 9: Procesamiento de lenguaje
+                if effect.get('text'):
+                    text = effect['text']
+                    
+                    # 1. Aprender palabras si es necesario
+                    # Obtener nombres de objetos cercanos percibidos (para word learning)
+                    visible_objects = [str(obj['type'].value if hasattr(obj['type'], 'value') else obj['type']) for obj in world_objects]
+                    
+                    # Buscar la última acción del emisor
+                    sender_action = 'idle'
+                    for sp in self.social_perceptions:
+                        if sp.agent_id == effect['sender_id']:
+                            sender_action = sp.last_action
+                            break
+                            
+                    self.word_learning.process_utterance(text, visible_objects, sender_action)
+                    
+                    # 2. Comprender instrucciones
+                    intent = self.instruction_comprehension.comprehend(text)
+                    if intent:
+                        # Convertir intención en bias para la toma de decisión
+                        if intent['intent'] == 'navigate':
+                            target = intent.get('target')
+                            if target == 'apple' or target == 'food':
+                                effect['q_bias'] = {'navigate_to_food': 0.8}
+                            elif target == 'water':
+                                effect['q_bias'] = {'navigate_to_water': 0.8}
+                            elif target == 'bed':
+                                effect['q_bias'] = {'navigate_to_bed': 0.8}
+                        elif intent['intent'] == 'action':
+                            effect['q_bias'] = {intent['action']: 0.8}
+                            
+                        # Actualizar efecto de atención con el nuevo bias
+                        self.communication_system.receiver.active_attention_effects[-1] = effect
 
             self.received_signal_effects = received_effects
 
@@ -451,6 +542,7 @@ class BabyAgentV3(BabyAgentV2):
         if self.age % 100 == 0:
             self.belief_attribution.apply_decay(self.age)
             self.desire_attribution.apply_decay(self.age)
+            self.learning_to_learn.update(self.age, self.age)
 
         # Si hay error detectado, ajustar comportamiento
         if error_event:
@@ -473,6 +565,19 @@ class BabyAgentV3(BabyAgentV2):
         # Snapshot de confianza periódico
         if self.age % 50 == 0:
             self.confidence_estimator.record_confidence_snapshot(self.age)
+
+        # Sprint 9: Producción de lenguaje
+        if self.development_tracker.is_capability_enabled('social_signals'):
+            text_to_speak = ""
+            if self.hunger > 60:
+                text_to_speak = self.production_system.express_need('hunger')
+            elif self.energy < 30:
+                text_to_speak = self.production_system.express_need('energy')
+                
+            if text_to_speak and len(text_to_speak) > 0:
+                self.communication_system.emit(
+                    SignalType.SPEECH, current_tick=self.age, text=text_to_speak
+                )
 
         return success, msg, reward
 

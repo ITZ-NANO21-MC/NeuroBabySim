@@ -11,6 +11,7 @@ from agents.base_agent import BaseAgent
 from agents.role_profiles import RoleProfile
 from cognition.social.emotional_engine import EmotionalStateMachine, EmotionalExpressionSystem
 from cognition.social.communication import CommunicationSystem, SignalType
+from cognition.language import Vocabulary, GrammarEngine, ProductionSystem
 
 
 class TeachingBehavior:
@@ -128,6 +129,11 @@ class CaregiverAgent(BaseAgent):
 
         # Sprint 5: Sistema de comunicación
         self.communication_system = CommunicationSystem(self, signal_radius=200.0)
+
+        # Sprint 9: Language systems (Caregiver has full vocabulary)
+        self.vocabulary = Vocabulary.create_full_vocabulary()
+        self.grammar_engine = GrammarEngine(self.vocabulary)
+        self.production_system = ProductionSystem(self.grammar_engine)
 
     def perceive(self, world_objects: List, other_agents: List) -> Dict:
         """Percepcion simplificada del mundo y agentes cercanos."""
@@ -308,7 +314,7 @@ class CaregiverAgent(BaseAgent):
                     success = self.move(nx, ny, world)
                     msg = f"Caregiver navigating to food (dist: {dist:.0f}px)"
                     reward = 0.1
-                    action_taken = 'move_up'
+                    action_taken = 'navigate_to_food'
             else:
                 success = False
                 msg = "No food nearby to demonstrate"
@@ -335,7 +341,7 @@ class CaregiverAgent(BaseAgent):
                     success = self.move(nx, ny, world)
                     msg = f"Caregiver navigating to water (dist: {dist:.0f}px)"
                     reward = 0.1
-                    action_taken = 'move_up'
+                    action_taken = 'navigate_to_water'
             else:
                 success = False
                 msg = "No water nearby to demonstrate"
@@ -362,7 +368,7 @@ class CaregiverAgent(BaseAgent):
                     success = self.move(nx, ny, world)
                     msg = f"Caregiver navigating to bed (dist: {dist:.0f}px)"
                     reward = 0.1
-                    action_taken = 'move_up'
+                    action_taken = 'navigate_to_bed'
             else:
                 success = False
                 msg = "No bed nearby to demonstrate"
@@ -413,6 +419,27 @@ class CaregiverAgent(BaseAgent):
 
         self._last_action_msg = msg
         self.update_internal_state()
+
+        # Sprint 9: Producir lenguaje (instrucciones al bebé)
+        if success and np.random.random() < 0.2:  # 20% chance to speak about its action
+            speech_text = ""
+            if action_taken == 'navigate_to_food':
+                speech_text = "go food"
+            elif action_taken == 'navigate_to_water':
+                speech_text = "go water"
+            elif action_taken == 'navigate_to_bed':
+                speech_text = "go bed"
+            elif action_taken == 'eat':
+                speech_text = "eat apple"
+            elif action_taken == 'drink':
+                speech_text = "drink water"
+            elif action_taken == 'rest':
+                speech_text = "sleep bed"
+
+            if speech_text:
+                self.communication_system.emit(
+                    SignalType.SPEECH, current_tick=0, text=speech_text
+                )
         return success, msg, reward
 
     def update_internal_state(self):

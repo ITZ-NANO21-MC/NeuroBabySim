@@ -270,7 +270,7 @@ class SimulationView:
                 )
 
                 # Dibujar vocalización (texto)
-                vocalization = config['vocalization']
+                vocalization = signal.text if hasattr(signal, 'text') and signal.text else config.get('vocalization', '')
                 vocalization_color = config['vocalization_color']
 
                 text_surface = self.fonts['small'].render(vocalization, True, vocalization_color)

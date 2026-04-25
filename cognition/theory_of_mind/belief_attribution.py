@@ -44,7 +44,7 @@ class BeliefAttribution:
 
         # Umbrales
         self.min_evidence_for_belief = 2  # Mínimas observaciones para atribuir creencia
-        self.belief_decay_rate = 0.01  # Decaimiento por tick sin nueva evidencia
+        self.belief_decay_rate = 0.0005  # Decaimiento por tick sin nueva evidencia
 
     def record_observation(self, target_id: str, action: str,
                            target_location: Optional[Tuple[float, float]] = None,

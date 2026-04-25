@@ -59,11 +59,11 @@ NEURO_BABY_SIMULATOR_v4/
 ### Goal
 Agents think about their own thinking: estimate confidence, monitor errors, select strategies, and model their own capabilities.
 
-- [ ] **7.1** Implement `ConfidenceEstimator` — Agent estimates how confident it is in each Q-value or memory retrieval. Formula: `confidence = f(experience_count, reward_variance, recency)`
-- [ ] **7.2** Implement `ErrorMonitor` — Detects when agent's predictions/actions outcomes differ from expectations. Triggers learning rate increase and memory review.
-- [ ] **7.3** Implement `StrategySelector` — Agent chooses between exploration, exploitation, imitation, or help-seeking based on context and confidence.
-- [ ] **7.4** Implement `SelfModel` — Agent maintains an internal model of its own capabilities (what it knows, what it doesn't).
-- [ ] **7.5** Implement `LearningToLearn` — Agent optimizes its own learning parameters (learning rate, exploration rate, memory consolidation rate) based on performance.
+- [x] **7.1** Implement `ConfidenceEstimator` — Agent estimates how confident it is in each Q-value or memory retrieval. Formula: `confidence = f(experience_count, reward_variance, recency)`
+- [x] **7.2** Implement `ErrorMonitor` — Detects when agent's predictions/actions outcomes differ from expectations. Triggers learning rate increase and memory review.
+- [x] **7.3** Implement `StrategySelector` — Agent chooses between exploration, exploitation, imitation, or help-seeking based on context and confidence.
+- [x] **7.4** Implement `SelfModel` — Agent maintains an internal model of its own capabilities (what it knows, what it doesn't).
+- [x] **7.5** Implement `LearningToLearn` — Agent optimizes its own learning parameters (learning rate, exploration rate, memory consolidation rate) based on performance.
 
 **Acceptance Criteria:**
 - Agent can report confidence level (0-1) for its top-3 actions
@@ -92,11 +92,11 @@ Agents think about their own thinking: estimate confidence, monitor errors, sele
 ### Goal
 Agents model the mental states of other agents: what they believe, what they want, what they know.
 
-- [ ] **8.1** Implement `BeliefAttribution` — Agent infers what other agents believe based on their observed actions. E.g., "Caregiver went to the apple → Caregiver believes apple is there."
-- [ ] **8.2** Implement `DesireAttribution` — Agent infers what other agents want based on their behavior patterns. E.g., "Caregiver always goes to food → Caregiver desires food."
-- [ ] **8.3** Implement `KnowledgeTracker` — Agent tracks what other agents have seen/experienced. "I saw the apple, and I saw Caregiver see the apple → Caregiver knows about the apple."
-- [ ] **8.4** Implement `FalseBeliefTest` — Agent can detect when another agent has a false belief (Sally-Anne test simplified). "I moved the apple, but Caregiver didn't see → Caregiver believes apple is in old location."
-- [ ] **8.5** Implement `VisualPerspectiveTaking` — Agent estimates what other agents can currently see based on position and orientation.
+- [x] **8.1** Implement `BeliefAttribution` — Agent infers what other agents believe based on their observed actions. E.g., "Caregiver went to the apple → Caregiver believes apple is there."
+- [x] **8.2** Implement `DesireAttribution` — Agent infers what other agents want based on their behavior patterns. E.g., "Caregiver always goes to food → Caregiver desires food."
+- [x] **8.3** Implement `KnowledgeTracker` — Agent tracks what other agents have seen/experienced. "I saw the apple, and I saw Caregiver see the apple → Caregiver knows about the apple."
+- [x] **8.4** Implement `FalseBeliefTest` — Agent can detect when another agent has a false belief (Sally-Anne test simplified). "I moved the apple, but Caregiver didn't see → Caregiver believes apple is in old location."
+- [x] **8.5** Implement `VisualPerspectiveTaking` — Agent estimates what other agents can currently see based on position and orientation.
 
 **Acceptance Criteria:**
 - Agent can answer "What does X believe?" with a location/object
@@ -116,21 +116,28 @@ Agents model the mental states of other agents: what they believe, what they wan
 **Files to modify:**
 - `agents/baby_agent_v3.py` → ToM integration in decision-making
 - `cognition/social/social_sensor.py` → extend with ToM data
-- `ui/simulation_view.py` → display ToM panel (what baby thinks others think)
+- `ui/simulation_view.py` → display ToM panel (what baby thinks etros. Este módulo evalúa continuamente el rendimiento del agente usando los otros sistemas metacognitivos:
+
+Tasa de error alta (error_monitor): El agente aumenta temporalmente su learning_rate (alpha) para aprender más rápido de sus fallos y aumenta su exploration_rate (epsilon) para probar nuevas estrategias y salir de mínimos locales.
+Confianza alta (confidence_estimator) + Éxito sostenido: El agente reduce su learning_rate (para no desestabilizar su Q-table cuando ya domina una tarea) y reduce la exploración para "explotar" el conocimiento consolidado.
+Integración en BabyAgentV3:
+
+Inicialicé LearningToLearn en el constructor del agente, pasándole las referencias de q_learning, error_monitor y confidence_estimator.
+Añadí un bucle de actualización periódica en execute_action. Ahora el bebé reothers think)
 - `tests/test_theory_of_mind.py`
 
 ---
 
 ## Sprint 9 — Basic Natural Language (Weeks 7-9)
+**Goal:** Agent can understand and produce simple descriptive sentences.
 
-### Goal
-Agents exchange basic linguistic messages: vocabulary of 50-100 words, simple SVO grammar, instruction comprehension.
-
-- [ ] **9.1** Implement `Vocabulary` — 50-100 word lexicon categorized: nouns (apple, fire, bed, water, tree, rock, baby, caregiver), verbs (eat, drink, sleep, go, see, want), adjectives (good, bad, hot, cold, near, far), pronouns (I, you, it, here, there)
-- [ ] **9.2** Implement `GrammarEngine` — Simple SVO (Subject-Verb-Object) sentence construction and parsing. E.g., "I want apple", "You go there", "Fire bad"
-- [ ] **9.3** Implement `InstructionComprehension` — Agent can parse and act on simple verbal instructions. E.g., "Go to bed" → baby navigates to bed
-- [ ] **9.4** Implement `ProductionSystem` — Agent generates simple descriptions of its state and intentions. E.g., baby is hungry → "I want eat"
-- [ ] **9.5** Implement `WordLearning` — Agent learns new words by association: hears word while seeing object → creates word-object link.
+**Tasks:**
+- [x] 9.1 `Vocabulary`: 50-100 words categorized (nouns, verbs, adjectives, pronouns).
+- [x] 9.2 `GrammarEngine`: SVO (Subject-Verb-Object) sentence construction and parsing.
+- [x] 9.3 `InstructionComprehension`: Agent can parse and act on simple verbal instructions.
+- [x] 9.4 `ProductionSystem`: Agent generates simple descriptions of its state (e.g., "I see apple", "I want sleep").
+- [x] 9.5 `WordLearning`: Agent learns new words by associating them with perceived objects when Caregiver speaks.
+- [x] 9.6 Integrate Language into `SimulationView` UI (chat log).
 
 **Acceptance Criteria:**
 - Vocabulary of ≥50 words functional

@@ -29,7 +29,7 @@ class DesireAttribution:
     def __init__(self, observer_id: str = "baby"):
         self.observer_id = observer_id
         self.desires: Dict[str, Dict[str, DesireEntry]] = defaultdict(dict)
-        self.decay_rate = 0.005
+        self.decay_rate = 0.0001
 
     def record_action_pattern(self, target_id: str, action: str,
                                object_type: Optional[str] = None,

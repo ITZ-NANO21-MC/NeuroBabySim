@@ -83,5 +83,28 @@ El proyecto busca validar si una IA puede alcanzar niveles de resolución de pro
 | `data_manager.py` | Lógica de persistencia (Save/Load). |
 
 ---
-**Estado Actual**: Finalizando transición de Fase 2 a Fase 3.
-**Próximo Hito**: Implementación del sistema de persistencia y el primer prototipo de Cuidador.
+**Estado Actual**: Finalizando Fase 4 (Metacognición, Teoría de la Mente y Lenguaje Básico).
+**Próximo Hito**: Completar el Sprint 10 (Normative Understanding) y comenzar la refactorización espacial y de lenguaje.
+
+---
+
+## 🚀 7. Correcciones y Mejoras Post-Fase 4 (Hacia la Inteligencia General)
+
+Una vez completada y estabilizada la Fase 4, el proyecto tiene un enorme potencial de expansión. Las siguientes áreas son críticas para transformar la simulación en una plataforma de investigación más robusta:
+
+### A. Mejoras en el Sistema Espacial y de Navegación (Motor Functions)
+* **El Problema**: El agente demuestra una alta inteligencia para decidir qué hacer (ej. "tengo hambre, debo comer la manzana"), pero su movimiento físico es básico y propenso a quedarse atascado en obstáculos o al interactuar en grupos cerrados.
+* **La Solución**: Implementar algoritmos de *pathfinding* fluidos (como A* dinámico o Campos de Potencial Artificial) para que la torpeza física no limite el aprendizaje cognitivo.
+
+### B. Evolución del Lenguaje Natural (NLP Real)
+* **El Problema**: El lenguaje actual depende de un motor gramatical estructurado (SVO) con un diccionario fijo.
+* **La Solución**: Integrar un Pequeño Modelo de Lenguaje (SLM) local o *embeddings* semánticos. Esto permitiría al agente asociar conceptos de forma abstracta, posibilitando una comunicación abierta (chat) donde el investigador pueda darle instrucciones complejas en tiempo real.
+
+### C. Escalabilidad Visual y Dashboard Cognitivo
+* **El Problema**: Pygame es excelente para la lógica en 2D, pero no permite inspeccionar la complejidad interna del "cerebro" del bebé sin pausar la simulación.
+* **La Solución**: Construir un **Dashboard Web interactivo** independiente (ej. con Flask/React) que se conecte a la simulación para visualizar en tiempo real cómo crecen los grafos de la Memoria Semántica, los mapas de calor de la Q-Table y los gradientes emocionales. Alternativamente, dar el salto definitivo al entorno 3D planeado (Godot, Panda3D o Unity).
+
+### E. Transición a Entorno 3D Dinámico (Embodied Cognition)
+* **El Problema**: El entorno 2D es una abstracción limitada. El aprendizaje de "objetos" y "espacio" es mucho más rico cuando se enfrenta a oclusiones, perspectivas y físicas continuas.
+* **La Solución**: Migrar la simulación a un motor 3D (Godot, Unity o Panda3D) actuando como un entorno de *Embodied Cognition*. Esto obligaría al agente a procesar percepción visual realista (RayCasting o píxeles), lidiar con la inercia y aprender navegación en un espacio continuo, lo cual es el paso previo a una Inteligencia Artificial General (AGI) aplicada a la robótica.
+

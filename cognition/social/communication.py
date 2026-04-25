@@ -26,6 +26,7 @@ class SignalType(Enum):
     DANGER = "danger"
     HELP = "help"
     PLAY = "play"
+    SPEECH = "speech"
 
 
 # Configuración de cada tipo de señal
@@ -69,6 +70,15 @@ SIGNAL_CONFIGS = {
         'emotion_intensity': 0.5,
         'attention_target': 'agent',           # Dirige atención al agente emisor
     },
+    SignalType.SPEECH: {
+        'gesture_color': (200, 200, 255),
+        'gesture_radius': 40,
+        'vocalization': "",
+        'vocalization_color': (255, 255, 255),
+        'duration_ticks': 50,
+        'emotion_induced': None,
+        'attention_target': 'agent',
+    }
 }
 
 
@@ -84,6 +94,7 @@ class CommunicationSignal:
         target_position: Posición objetivo (opcional, para food_here/danger)
         tick_emitted: Tick en que se emitió la señal
         duration: Duración en ticks de la señal
+        text: Texto de la señal
         received_by: Lista de agentes que han recibido esta señal
     """
     signal_type: SignalType
@@ -93,6 +104,7 @@ class CommunicationSignal:
     target_position: Optional[Tuple[float, float]] = None
     tick_emitted: int = 0
     duration: int = 30
+    text: str = ""
     received_by: List[str] = field(default_factory=list)
 
     def is_active(self, current_tick: int) -> bool:
@@ -113,6 +125,7 @@ class CommunicationSignal:
             'target_position': self.target_position,
             'tick_emitted': self.tick_emitted,
             'duration': self.duration,
+            'text': self.text,
             'received_by': self.received_by.copy(),
         }
 
@@ -139,11 +152,12 @@ class SignalEmitter:
             SignalType.DANGER: 20,
             SignalType.HELP: 100,
             SignalType.PLAY: 60,
+            SignalType.SPEECH: 10,
         }
 
     def emit_signal(self, signal_type: SignalType,
                     target_position: Optional[Tuple[float, float]] = None,
-                    current_tick: int = 0) -> Optional[CommunicationSignal]:
+                    current_tick: int = 0, duration: int = 20, text: str = "") -> Optional[CommunicationSignal]:
         """Emite una señal si no está en cooldown.
 
         Args:
@@ -169,7 +183,8 @@ class SignalEmitter:
             position=agent_pos,
             target_position=target_position,
             tick_emitted=current_tick,
-            duration=config['duration_ticks'],
+            duration=config.get('duration_ticks', duration),
+            text=text
         )
 
         # Aplicar cooldown
@@ -319,6 +334,7 @@ class SignalReceiver:
             'attention_strength': attention_strength,
             'emotion_induced': None,
             'q_bias': {},
+            'text': signal.text,
         }
 
         # Efecto de atención según tipo
@@ -480,9 +496,9 @@ class CommunicationSystem:
 
     def emit(self, signal_type: SignalType,
              target_position: Optional[Tuple[float, float]] = None,
-             current_tick: int = 0) -> Optional[CommunicationSignal]:
+             current_tick: int = 0, text: str = "") -> Optional[CommunicationSignal]:
         """Emite una señal y la agrega al buffer global."""
-        signal = self.emitter.emit_signal(signal_type, target_position, current_tick)
+        signal = self.emitter.emit_signal(signal_type, target_position, current_tick, text=text)
         if signal:
             self.active_signals.append(signal)
         return signal

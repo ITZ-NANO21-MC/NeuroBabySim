@@ -7,6 +7,12 @@ Uso: python run_experiment.py [ruta_al_config.json/yaml]
 
 import sys
 import os
+
+# Agrega la raíz del proyecto al path para soportar ejecuciones locales y globales
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
 from experiments.designer import ExperimentDesigner
 from experiments.runner import ExperimentRunner
 

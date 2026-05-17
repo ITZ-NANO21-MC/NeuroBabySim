@@ -8,7 +8,10 @@ Uso: python run_report.py <archivo.json> [html|md]
 import sys
 import os
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# Agrega la raíz del proyecto al path para soportar ejecuciones locales y globales
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
 from experiments.report_generator import ReportGenerator
 

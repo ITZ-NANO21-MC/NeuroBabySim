@@ -4,6 +4,7 @@ ExperimentDesigner: Define y carga configuraciones de experimentos científicos.
 """
 
 import json
+import yaml
 import os
 
 class ExperimentConfig:
@@ -35,23 +36,40 @@ class ExperimentConfig:
 
 class ExperimentDesigner:
     @staticmethod
+    def load_from_file(filepath):
+        """Detecta la extensión (.json o .yaml/.yml) y carga el experimento adecuadamente."""
+        if not os.path.exists(filepath):
+            raise FileNotFoundError(f"El archivo de configuración {filepath} no existe.")
+            
+        ext = os.path.splitext(filepath)[1].lower()
+        if ext == '.json':
+            return ExperimentDesigner.load_from_json(filepath)
+        elif ext in ['.yaml', '.yml']:
+            return ExperimentDesigner.load_from_yaml(filepath)
+        else:
+            raise ValueError(f"Extensión de archivo no soportada: {ext}. Utiliza .json, .yaml o .yml")
+
+    @staticmethod
     def load_from_json(filepath):
         """Carga un experimento desde un archivo JSON."""
-        if not os.path.exists(filepath):
-            raise FileNotFoundError(f"El archivo de configuracion {filepath} no existe.")
-            
         with open(filepath, 'r') as f:
             data = json.load(f)
-            
+        return ExperimentConfig(data)
+
+    @staticmethod
+    def load_from_yaml(filepath):
+        """Carga un experimento desde un archivo YAML."""
+        with open(filepath, 'r') as f:
+            data = yaml.safe_load(f)
         return ExperimentConfig(data)
         
     @staticmethod
     def save_template(filepath):
-        """Guarda una plantilla JSON básica para crear nuevos experimentos."""
+        """Guarda una plantilla básica (JSON o YAML según extensión) para crear nuevos experimentos."""
         template = {
             "experiment_id": "template_01",
             "name": "Plantilla de Experimento",
-            "description": "Describe el objetivo cientifico aqui",
+            "description": "Describe el objetivo científico aquí",
             "max_ticks": 2000,
             "collect_interval": 10,
             "environment": {
@@ -78,6 +96,13 @@ class ExperimentDesigner:
         }
         
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
-        with open(filepath, 'w') as f:
-            json.dump(template, f, indent=4)
-        print(f"[ExperimentDesigner] Plantilla guardada en {filepath}")
+        ext = os.path.splitext(filepath)[1].lower()
+        
+        if ext in ['.yaml', '.yml']:
+            with open(filepath, 'w', encoding='utf-8') as f:
+                yaml.dump(template, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+            print(f"[ExperimentDesigner] Plantilla YAML guardada en {filepath}")
+        else:
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(template, f, indent=4, ensure_ascii=False)
+            print(f"[ExperimentDesigner] Plantilla JSON guardada en {filepath}")

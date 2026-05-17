@@ -2,7 +2,7 @@
 # run_experiment.py
 """
 Script de entrada para ejecutar experimentos científicos de NeuroBabySim.
-Uso: python run_experiment.py [ruta_al_config.json]
+Uso: python run_experiment.py [ruta_al_config.json/yaml]
 """
 
 import sys
@@ -12,10 +12,10 @@ from experiments.runner import ExperimentRunner
 
 def main():
     if len(sys.argv) < 2:
-        print("Uso: python run_experiment.py <ruta_al_config.json>")
-        print("Como no especificaste un archivo, generaremos un archivo de prueba 'experiments/prebuilt/test_exp.json' y lo correremos.\n")
+        print("Uso: python run_experiment.py <ruta_al_config.json/yaml>")
+        print("Como no especificaste un archivo, generaremos un archivo de prueba 'experiments/prebuilt/test_exp.yaml' y lo correremos.\n")
         
-        test_file = "experiments/prebuilt/test_exp.json"
+        test_file = "experiments/prebuilt/test_exp.yaml"
         if not os.path.exists(test_file):
             ExperimentDesigner.save_template(test_file)
             
@@ -27,7 +27,7 @@ def main():
     
     try:
         # 1. Cargar el diseño
-        config = ExperimentDesigner.load_from_json(config_path)
+        config = ExperimentDesigner.load_from_file(config_path)
         
         # 2. Inicializar el Runner
         runner = ExperimentRunner(config)

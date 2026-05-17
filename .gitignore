@@ -15,9 +15,11 @@ simulation_log_*.json
 headless_test_results_*.json
 verification_*.json
 
-# IDE
+# IDE and Tools
 .vscode/
 .idea/
+.qwen/
+.pytest_cache/
 
 # OS
 .DS_Store

@@ -146,3 +146,8 @@ python test_hunger.py        # Test hunger/metabolism system
 
 ## Qwen Added Memories
 - Model-ia
+- model-ia
+- model-ia
+- model
+- ia
+- Ia

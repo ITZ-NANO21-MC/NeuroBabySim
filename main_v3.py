@@ -405,7 +405,9 @@ class NeuroBabySimulatorV3:
         if self.baby and hasattr(self.baby, 'get_cognitive_statistics'):
             log_data['baby_cognitive_stats'] = self.baby.get_cognitive_statistics()
 
-        filename = f"simulation_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        import os
+        os.makedirs('logs', exist_ok=True)
+        filename = f"logs/simulation_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         with open(filename, 'w') as f:
             json.dump(log_data, f, indent=2, default=str)
 

@@ -282,7 +282,9 @@ class NeuroBabySimulatorV2:
         }
 
         # Guardar a archivo JSON
-        filename = f"simulation_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        import os
+        os.makedirs('logs', exist_ok=True)
+        filename = f"logs/simulation_log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         with open(filename, 'w') as f:
             json.dump(log_data, f, indent=2, default=str)
 

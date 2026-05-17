@@ -10,6 +10,7 @@ venv/
 *.egg-info/
 
 # Simulation logs
+logs/
 simulation_log_*.json
 headless_test_results_*.json
 verification_*.json

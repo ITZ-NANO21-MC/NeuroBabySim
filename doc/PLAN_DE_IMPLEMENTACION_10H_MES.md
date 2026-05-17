@@ -9,8 +9,8 @@ Dado que dispones de **10 horas al mes** (aprox. 2.5 horas a la semana), es cruc
 ### Mes 1: Framework de Experimentos (Fundación)
 **Objetivo:** Crear la estructura base para correr pruebas científicas automáticamente.
 * **Semana 1-2 (5h):** [x] Implementar `ExperimentDesigner` (Carga de experimentos desde YAML/JSON) y `DataCollector` (recolección automática de métricas como errores, emociones, hambre). **(COMPLETADO)**
-* **Semana 3-4 (5h):** Implementar `ABTestRunner` y el Generador de Reportes (PDF/HTML básico).
-* **Entregable:** Poder ejecutar una simulación vacía desde un archivo de configuración que arroje un reporte estadístico al final.
+* **Semana 3-4 (5h):** [x] Implementar `ABTestRunner` y el Generador de Reportes (PDF/HTML básico). **(COMPLETADO)**
+* **Entregable:** [x] Poder ejecutar una simulación vacía desde un archivo de configuración que arroje un reporte estadístico al final. **(COMPLETADO)**
 
 ### Mes 2: Validaciones Psicológicas Clásicas
 **Objetivo:** Implementar escenarios clásicos para probar la IA usando el framework del Mes 1.

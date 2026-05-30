@@ -735,3 +735,81 @@ class BabyAgentV3(BabyAgentV2):
         stats = self.emotional_machine.get_statistics()
         stats['contagion'] = self.emotional_contagion.get_statistics()
         return stats
+
+    def save_state(self):
+        """Guarda el estado completo del agente (JSON, Pickle, SQLite)."""
+        from core.data_manager import DataManager
+        dm = DataManager()
+        
+        state_dict = {
+            'age': self.age,
+            'hunger': self.hunger,
+            'energy': self.energy,
+            'state': self.state.value if hasattr(self.state, 'value') else str(self.state),
+            'development_stage': self.development_tracker.current_stage.name,
+        }
+        dm.save_state_json(self.name, state_dict)
+        
+        brain_dict = {
+            'q_table': self.q_learning.q_table,
+            'semantic_memory': self.semantic_memory.graph,
+        }
+        dm.save_brain_pickle(self.name, brain_dict)
+        
+        if hasattr(self, 'episodic_memory') and self.episodic_memory.memories:
+            # We add tick to memories before saving so DataManager can extract it
+            for i, m in enumerate(self.episodic_memory.memories):
+                if not hasattr(m, 'tick'):
+                    m.tick = self.age - len(self.episodic_memory.memories) + i
+            dm.save_episodic_events_batch(self.name, list(self.episodic_memory.memories))
+            
+        print(f"[Persistence] Agente {self.name} guardado correctamente (Edad: {self.age}).")
+
+    def load_state(self) -> bool:
+        """Carga el estado del agente desde el sistema de persistencia."""
+        from core.data_manager import DataManager
+        from cognition.social.developmental_stages import DevelopmentalStage
+        import time
+        
+        dm = DataManager()
+        state_dict = dm.load_state_json(self.name)
+        if not state_dict:
+            return False
+            
+        self.age = state_dict.get('age', 0)
+        self.hunger = state_dict.get('hunger', 0.0)
+        self.energy = state_dict.get('energy', 100.0)
+        
+        stage_str = state_dict.get('development_stage', 'REFLEX')
+        if hasattr(DevelopmentalStage, stage_str):
+            self.development_tracker.current_stage = DevelopmentalStage[stage_str]
+            if self.development_tracker.current_stage.value >= 1:
+                self.cognitive_state['memory_enabled'] = True
+                self.cognitive_state['learning_enabled'] = True
+            if self.development_tracker.current_stage.value >= 2:
+                self.cognitive_state['social_enabled'] = True
+                
+        brain_dict = dm.load_brain_pickle(self.name)
+        if brain_dict:
+            self.q_learning.q_table = brain_dict.get('q_table', {})
+            if 'semantic_memory' in brain_dict:
+                self.semantic_memory.graph = brain_dict['semantic_memory']
+                
+        if hasattr(self, 'episodic_memory'):
+            events_data = dm.load_episodic_events(self.name, limit=1000)
+            from cognition.memory.episodic_memory import MemoryEvent
+            self.episodic_memory.memories.clear()
+            for e_dict in events_data:
+                ev = MemoryEvent(
+                    timestamp=time.time(),
+                    state_before={},
+                    action=e_dict['type'],
+                    reward=e_dict['reward'],
+                    state_after={},
+                    importance=abs(e_dict['reward'])
+                )
+                ev.tick = e_dict['tick']
+                self.episodic_memory.memories.append(ev)
+                
+        print(f"[Persistence] Agente {self.name} cargado correctamente (Edad: {self.age}).")
+        return True

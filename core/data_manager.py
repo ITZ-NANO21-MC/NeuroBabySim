@@ -81,7 +81,12 @@ class DataManager:
         for e in events:
             # Extraer atributos manejando diccionarios o dataclasses/objetos
             tick = getattr(e, 'tick', e.get('tick', 0)) if isinstance(e, dict) else getattr(e, 'tick', 0)
-            event_type = getattr(e, 'type', e.get('type', 'unknown')) if isinstance(e, dict) else getattr(e, 'type', 'unknown')
+            
+            if isinstance(e, dict):
+                event_type = e.get('action', e.get('type', 'unknown'))
+            else:
+                event_type = getattr(e, 'action', getattr(e, 'type', 'unknown'))
+                
             obj_id = getattr(e, 'object_id', e.get('object_id', None)) if isinstance(e, dict) else getattr(e, 'object_id', None)
             
             # Ubicación

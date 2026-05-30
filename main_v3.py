@@ -83,13 +83,6 @@ class NeuroBabySimulatorV3:
         if self.baby is None:
             raise RuntimeError("No baby agent found in population")
 
-        # Cargar cerebro si existe (Persistencia)
-        if hasattr(self.baby, 'load_state'):
-            if self.baby.load_state():
-                print(f"[System] Baby memory loaded. Age restored to: {self.baby.age}")
-                self.tick_count = self.baby.age
-                self.stats['total_ticks'] = self.baby.age
-
         # Vista con soporte multi-agente
         self.view = SimulationView(
             self.config, self.world, self.baby,
@@ -119,6 +112,13 @@ class NeuroBabySimulatorV3:
             'learning_episodes': 0,
             'social_encounters': 0,
         }
+
+        # Cargar cerebro si existe (Persistencia) — despues de inicializar stats y tick_count
+        if hasattr(self.baby, 'load_state'):
+            if self.baby.load_state():
+                print(f"[System] Baby memory loaded. Age restored to: {self.baby.age}")
+                self.tick_count = self.baby.age
+                self.stats['total_ticks'] = self.baby.age
 
         print("=== Neuro Baby Simulator — Phase 3 + Phase 4 ===")
         print("Multi-Agent Cognitive Research Platform!")

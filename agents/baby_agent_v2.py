@@ -442,6 +442,18 @@ class BabyAgentV2(BaseAgent):
             state_after=self._get_current_state_dict(),  # Se actualizará después
             importance=abs(reward)  # Más importante si recompensa grande
         )
+        
+        # Atributos extra para persistencia en SQLite
+        memory_event.location = self.get_position()
+        memory_event.object_id = getattr(self, '_last_target_id', None)
+        
+        # Obtener emocion de manera segura (V3 tiene emotional_machine, V2 no)
+        em_machine = getattr(self, 'emotional_machine', None)
+        if em_machine:
+            memory_event.emotion_context = em_machine.state.value if hasattr(em_machine.state, 'value') else str(em_machine.state)
+        else:
+            memory_event.emotion_context = ""
+            
         self.episodic_memory.add(memory_event)
         
         # Actualizar estado previo

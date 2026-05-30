@@ -520,6 +520,10 @@ class BabyAgentV3(BabyAgentV2):
                 importance=abs(reward),
                 is_vicarious=was_imitation,
             )
+            # Atributos extra para persistencia en SQLite
+            memory_event.location = self.get_position()
+            memory_event.object_id = getattr(self, '_last_target_id', None)
+            memory_event.emotion_context = self.emotional_machine.state.value if hasattr(self.emotional_machine.state, 'value') else str(self.emotional_machine.state)
             self.episodic_memory.add(memory_event)
 
         self.previous_state = self._get_current_state_tuple()

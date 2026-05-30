@@ -15,6 +15,8 @@ class GameObject:
         self.x, self.y = position
         self.properties = properties or {}
         self.size = Config.GRID_SIZE
+        self.id = f"{self.type.value}_{id(self)}"
+
         
         # Asignar color según tipo
         self.color = self._get_color()

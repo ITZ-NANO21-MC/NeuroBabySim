@@ -98,6 +98,7 @@ class BaseAgent:
 
         for obj in nearby_objects:
             if obj.properties.get('edible', False):
+                self._last_target_id = obj.id
                 # Comer el objeto
                 energy_gain = obj.properties.get('energy_value', 0)
                 self.energy = min(100, self.energy + energy_gain)
@@ -122,6 +123,7 @@ class BaseAgent:
 
         for obj in nearby_objects:
             if obj.properties.get('drinkable', False):
+                self._last_target_id = obj.id
                 # Beber agua (reduce hambre temporalmente)
                 hydration = obj.properties.get('hydration_value', 20)
                 self.hunger = max(0, self.hunger - hydration * 0.5)  # Agua reduce hambre parcialmente
@@ -136,6 +138,7 @@ class BaseAgent:
         
         for obj in nearby_objects:
             if obj.properties.get('resting_spot', False):
+                self._last_target_id = obj.id
                 # Restaurar energía más rápido
                 rest_efficiency = obj.properties.get('rest_efficiency', 1.0)
                 self.energy = min(100, self.energy + Config.AGENT_METABOLISM * rest_efficiency * 5)

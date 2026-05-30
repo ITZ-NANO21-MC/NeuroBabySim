@@ -751,7 +751,8 @@ class BabyAgentV3(BabyAgentV2):
         dm.save_state_json(self.name, state_dict)
         
         brain_dict = {
-            'q_table': self.q_learning.q_table,
+            'q_table': {k: v.tolist() if hasattr(v, 'tolist') else list(v)
+                        for k, v in self.q_learning.q_table.items()},
             'semantic_memory': self.semantic_memory.graph,
         }
         dm.save_brain_pickle(self.name, brain_dict)
@@ -791,7 +792,13 @@ class BabyAgentV3(BabyAgentV2):
                 
         brain_dict = dm.load_brain_pickle(self.name)
         if brain_dict:
-            self.q_learning.q_table = brain_dict.get('q_table', {})
+            import numpy as np
+            from collections import defaultdict
+            raw_q = brain_dict.get('q_table', {})
+            restored = defaultdict(lambda: np.zeros(len(self.q_learning.action_space)))
+            for k, v in raw_q.items():
+                restored[k] = np.array(v)
+            self.q_learning.q_table = restored
             if 'semantic_memory' in brain_dict:
                 self.semantic_memory.graph = brain_dict['semantic_memory']
                 

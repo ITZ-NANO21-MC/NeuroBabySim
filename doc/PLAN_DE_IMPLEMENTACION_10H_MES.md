@@ -14,11 +14,11 @@ Dado que dispones de **10 horas al mes** (aprox. 2.5 horas a la semana), es cruc
 
 ### Mes 2: Validaciones Psicológicas Clásicas
 **Objetivo:** Implementar escenarios clásicos para probar la IA usando el framework del Mes 1.
-* **Semana 1 (2.5h):** *Prueba de Piaget* (Permanencia del objeto).
-* **Semana 2 (2.5h):** *Muñeco Bobo de Bandura* (Aprendizaje por observación e imitación).
-* **Semana 3 (2.5h):** *Test Sally-Anne* (Teoría de la mente y falsas creencias).
-* **Semana 4 (2.5h):** *Test del Malvavisco* (Gratificación retrasada).
-* **Entregable:** 4 scripts de pruebas unitarias que corren escenarios psicológicos reales sobre el bebé.
+* **Semana 1 (2.5h):** [x] *Prueba de Piaget* (Permanencia del objeto). **(COMPLETADO)**
+* **Semana 2 (2.5h):** [x] *Muñeco Bobo de Bandura* (Aprendizaje por observación e imitación). **(COMPLETADO)**
+* **Semana 3 (2.5h):** [x] *Test Sally-Anne* (Teoría de la mente y falsas creencias). **(COMPLETADO)**
+* **Semana 4 (2.5h):** [x] *Test del Malvavisco* (Gratificación retrasada). **(COMPLETADO)**
+* **Entregable:** [x] 4 scripts de pruebas unitarias que corren escenarios psicológicos reales sobre el bebé. **(COMPLETADO)**
 
 ### Mes 3: Escalabilidad y API REST
 **Objetivo:** Preparar el sistema para interactuar con sistemas externos y correr masivamente.

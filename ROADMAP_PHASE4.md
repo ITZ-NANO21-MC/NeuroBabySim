@@ -166,16 +166,16 @@ Añadí un bucle de actualización periódica en execute_action. Ahora el bebé 
 ### Goal
 Framework for designing and running scientific experiments: visual designer, pre-built classic studies, A/B testing, statistical analysis.
 
-- [ ] **10.1** Implement `ExperimentDesigner` — Python API for defining experiments: conditions, variables, metrics, hypotheses. Configurable via YAML/JSON.
-- [ ] **10.2** Implement `PreBuiltExperiments` — Classic psychology studies pre-configured:
-  - (a) **Piaget Object Permanence**: Hide object, check if baby searches
-  - (b) **Bandura Bobo Doll**: Baby observes aggressive/non-aggressive model, imitates
-  - (c) **Sally-Anne False Belief**: Track where baby thinks agent will look
-  - (d) **Marshmallow Test**: Immediate small reward vs delayed large reward
-  - (e) **A-Not-B Error**: Object hidden at A repeatedly, then at B — check where baby searches
-- [ ] **10.3** Implement `ABTestRunner` — Run two conditions side-by-side, collect metrics, compute statistical significance (t-test, effect size).
-- [ ] **10.4** Implement `DataCollector` — Automated metric collection: action frequencies, emotion distributions, learning curves, social network graphs.
-- [ ] **10.5** Implement `ReportGenerator` — Generate experiment reports: summary statistics, graphs, conclusions, reproducibility notes.
+- [x] **10.1** Implement `ExperimentDesigner` — Python API for defining experiments: conditions, variables, metrics, hypotheses. Configurable via YAML/JSON.
+- [x] **10.2** Implement `PreBuiltExperiments` — Classic psychology studies pre-configured:
+  - [x] (a) **Piaget Object Permanence**: Hide object, check if baby searches
+  - [x] (b) **Bandura Bobo Doll**: Baby observes aggressive/non-aggressive model, imitates
+  - [x] (c) **Sally-Anne False Belief**: Track where baby thinks agent will look
+  - [x] (d) **Marshmallow Test**: Immediate small reward vs delayed large reward
+  - [ ] (e) **A-Not-B Error**: Object hidden at A repeatedly, then at B — check where baby searches
+- [x] **10.3** Implement `ABTestRunner` — Run two conditions side-by-side, collect metrics, compute statistical significance (t-test, effect size).
+- [x] **10.4** Implement `DataCollector` — Automated metric collection: action frequencies, emotion distributions, learning curves, social network graphs.
+- [x] **10.5** Implement `ReportGenerator` — Generate experiment reports: summary statistics, graphs, conclusions, reproducibility notes.
 
 **Acceptance Criteria:**
 - 3+ pre-built experiments run without errors

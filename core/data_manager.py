@@ -65,8 +65,12 @@ class DataManager:
         """Carga estructuras complejas (Pickle)."""
         filepath = os.path.join(self.save_dir, f"{agent_id}_brain.pkl")
         if os.path.exists(filepath):
-            with open(filepath, 'rb') as f:
-                return pickle.load(f)
+            try:
+                with open(filepath, 'rb') as f:
+                    return pickle.load(f)
+            except (EOFError, pickle.UnpicklingError, Exception) as e:
+                print(f"[DataManager] Archivo pickle corrupto para '{agent_id}': {e}. Eliminando archivo dañado.")
+                os.remove(filepath)
         return None
 
     def save_episodic_events_batch(self, agent_id: str, events: List[Any]):

@@ -743,7 +743,7 @@ class BabyAgentV3(BabyAgentV2):
     def save_state(self):
         """Guarda el estado completo del agente (JSON, Pickle, SQLite)."""
         from core.data_manager import DataManager
-        dm = DataManager()
+        dm = DataManager(db_name=getattr(self, 'db_name', 'memory.db'))
         
         state_dict = {
             'age': self.age,
@@ -776,7 +776,7 @@ class BabyAgentV3(BabyAgentV2):
         from cognition.social.developmental_stages import DevelopmentalStage
         import time
         
-        dm = DataManager()
+        dm = DataManager(db_name=getattr(self, 'db_name', 'memory.db'))
         state_dict = dm.load_state_json(self.name)
         if not state_dict:
             return False

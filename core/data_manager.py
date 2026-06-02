@@ -13,10 +13,10 @@ class DataManager:
     2. Pickle: Para estructuras matemáticas (Q-tables, grafos de NetworkX).
     3. SQLite: Para grandes volúmenes de memorias episódicas (eventos).
     """
-    def __init__(self, save_dir: str = "saves"):
+    def __init__(self, save_dir: str = "saves", db_name: str = "memory.db"):
         self.save_dir = save_dir
         os.makedirs(self.save_dir, exist_ok=True)
-        self.db_path = os.path.join(self.save_dir, "memory.db")
+        self.db_path = os.path.join(self.save_dir, db_name)
         self._init_db()
 
     def _init_db(self):

@@ -598,12 +598,7 @@ class BabyAgentV3(BabyAgentV2):
         if target is None or min_dist < 30:
             return False, f"No {target_role} nearby to approach"
 
-        dx = target.position[0] - self.x
-        dy = target.position[1] - self.y
-        dist = np.sqrt(dx ** 2 + dy ** 2)
-        step = min(Config.AGENT_SPEED, dist)
-        nx, ny = dx / dist * step, dy / dist * step
-        success = self.move(nx, ny, world)
+        success = self.move_to_target(target.position, world, speed_modifier=Config.AGENT_SPEED)
         return success, f"Approaching {target_role}" if success else f"Blocked approaching {target_role}"
 
     def get_social_statistics(self) -> Dict:

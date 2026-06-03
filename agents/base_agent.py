@@ -89,6 +89,48 @@ class BaseAgent:
             self.stats['steps_taken'] += 1
             return True
         return False
+        
+    def move_to_target(self, target_pos, world, speed_modifier=2.5):
+        """Usa A* para navegar hacia el objetivo evitando obstáculos"""
+        if not hasattr(self, '_pathfinder'):
+            from cognition.motor.pathfinding import Pathfinder
+            self._pathfinder = Pathfinder(world)
+            self._current_path = []
+            self._path_target = None
+            
+        # Si el objetivo cambió mucho, recalcular ruta
+        if self._path_target is None or np.sqrt((self._path_target[0]-target_pos[0])**2 + (self._path_target[1]-target_pos[1])**2) > 20:
+            self._path_target = target_pos
+            self._current_path = self._pathfinder.find_path(self.get_position(), target_pos)
+            
+        if not self._current_path:
+            # Fallback: intentar mover en linea recta si A* falla
+            dx = target_pos[0] - self.x
+            dy = target_pos[1] - self.y
+            dist = np.sqrt(dx**2 + dy**2)
+            if dist > 0:
+                return self.move((dx/dist)*speed_modifier, (dy/dist)*speed_modifier, world)
+            return False
+            
+        # Siguiente nodo
+        next_pos = self._current_path[0]
+        dx = next_pos[0] - self.x
+        dy = next_pos[1] - self.y
+        dist = np.sqrt(dx**2 + dy**2)
+        
+        # Si estamos muy cerca del nodo intermedio, pasar al siguiente
+        if dist < speed_modifier:
+            self._current_path.pop(0)
+            if not self._current_path:
+                return True # Llegamos
+            next_pos = self._current_path[0]
+            dx = next_pos[0] - self.x
+            dy = next_pos[1] - self.y
+            dist = np.sqrt(dx**2 + dy**2)
+            
+        if dist > 0:
+            return self.move((dx/dist)*speed_modifier, (dy/dist)*speed_modifier, world)
+        return False
     
     def eat(self, world):
         """Intenta comer objetos comestibles cercanos"""

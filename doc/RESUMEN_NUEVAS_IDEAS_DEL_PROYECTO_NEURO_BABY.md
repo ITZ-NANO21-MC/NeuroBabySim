@@ -116,3 +116,26 @@ Durante la ejecución masiva en paralelo (Headless Mode), la base de datos `memo
 1. **Opción A (Universos Independientes):** Hacer que el Runner Paralelo le dé un nombre distinto a cada bebé (Baby-Sim0, Baby-Sim1, etc.). Así, al final se generan diferentes cerebros independientes y se puede elegir cuál cargar en la simulación gráfica para ver cómo se comporta.
 2. **Opción B (Aprendizaje Federado / Fusión de Cerebros):** Crear un script matemático que, al terminar las simulaciones en paralelo, abra los cerebros `.pkl` generados, promedie los valores de las Q-Tables de todos ellos y fusione los grafos semánticos para crear un "Súper Cerebro" consolidado.
 3. **Opción C (Entrenamiento Lineal):** Para entrenar a un solo bebé masivamente sin conflictos de concurrencia, prescindir del modo paralelo y usar el modo Headless corriendo 1 sola simulación larga (ej. 10,000 ticks) para que el agente acumule el conocimiento de forma secuencial.
+
+---
+
+## 🌍 9. Apéndice: Un Mundo Reactivo y Manipulación de Objetos (Interacción Humana)
+Para que la simulación se acerque a la experiencia real de un ser humano, el entorno 2D plano debe evolucionar hacia un sistema reactivo donde el bebé entienda la permanencia de los objetos, la física y el uso de herramientas. 
+
+* **Manipulación de Objetos y Herramientas (Inventario):** En lugar de que el contacto elimine los objetos (comer automáticamente), los agentes deben tener "manos" (inventario). Acciones como `agarrar`, `soltar` y `combinar` permiten el uso de herramientas (ej. usar un palo para bajar una manzana de un árbol).
+* **Mundo Cambiante (Físicas Naturales):** El entorno debe tener ciclos de vida. Los árboles no deben ser solo obstáculos de madera, sino entidades que "generan" (spawn) manzanas con el tiempo. El fuego podría propagarse o brindar calor (restaurar energía en la noche).
+* **Economía Social (Dar y Recibir):** La cooperación debe ser física. El Cuidador no debe "hacer aparecer" comida, sino recolectarla físicamente, caminar hacia el bebé y ejecutar la acción "Dar Objeto". Esto sentará las bases para el intercambio comercial y el altruismo.
+
+---
+
+## 🧬 10. Apéndice: De NeuroBaby a NeuroLifeSim (Crecimiento hasta la Adultez)
+El objetivo a largo plazo es expandir el simulador para que el agente crezca desde un bebé hasta un adulto, basándose en la psicología del desarrollo avanzado.
+
+### Teorías de Desarrollo a Integrar:
+* **Jean Piaget (Desarrollo Cognitivo):** Ampliar las 4 etapas. Pasar de lo *Sensoriomotor* (moverse/tocar) y *Preoperacional* (símbolos/imitación), a las *Operaciones Concretas* (lógica física) y finalmente a las *Operaciones Formales* (pensamiento abstracto y filosofía).
+* **Lawrence Kohlberg (Desarrollo Moral):** Emular la evolución ética. *Moral Preconvencional* (no robar por miedo al castigo del cuidador), *Moral Convencional* (no robar porque "es la regla" de la sociedad de agentes), y *Moral Postconvencional* (romper reglas si atentan contra la vida).
+* **Erik Erikson (Desarrollo Psicosocial):** Añadir el desarrollo de la "Personalidad" basado en crisis. Si el Cuidador atiende al bebé, desarrolla "Confianza Básica" (se vuelve un agente amigable). Si lo ignora, desarrolla "Desconfianza" (se vuelve paranoico o agresivo).
+
+### Caminos Arquitectónicos para Lograr la Adultez:
+1. **Economía y Dinámicas Sociales:** Implementar escasez de comida. Forzar a los agentes a tomar decisiones éticas: ¿comparto mi comida (altruismo) o la acaparo (supervivencia)? El castigo o recompensa social dictará su nivel moral de Kohlberg.
+2. **Integrar un SLM (Pequeño Modelo de Lenguaje) como "Voz Interior":** Para simular el pensamiento abstracto adulto (Operaciones Formales), el Q-Learning puro es insuficiente. Se debe conectar el cerebro del agente a un LLM local (ej. Llama-3). El agente procesaría un "monólogo interno" evaluando éticamente sus acciones en texto antes de actuar físicamente en el entorno 2D/3D.

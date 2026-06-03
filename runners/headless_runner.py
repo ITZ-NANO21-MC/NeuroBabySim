@@ -1,7 +1,10 @@
 # runners/headless_runner.py
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 import time
 import uuid
-import sys
 
 from core.config import Config
 from world.environment import World
@@ -24,7 +27,7 @@ class HeadlessSimulator:
             for k, v in config_overrides.items():
                 setattr(self.config, k, v)
                 
-        self.world = World(Config.WINDOW_WIDTH, Config.MAIN_AREA_HEIGHT)
+        self.world = World(Config.WORLD_WIDTH, Config.WORLD_HEIGHT)
         
         self.population_config = population_config or {
             'baby': 1,
@@ -53,11 +56,15 @@ class HeadlessSimulator:
         }
 
     def _update_global_signals(self):
-        self.active_signals = []
-        alive_agents = [a for a in self.population_manager.agents if a.state.name != 'DEAD']
-        for agent in alive_agents:
+        """Actualiza buffer global de señales (limpia expiradas y recoge nuevas)."""
+        self.active_signals = [
+            s for s in self.active_signals
+            if s.is_active(self.tick_count)
+        ]
+        # Recoger señales emitidas por agentes
+        for agent in self.population_manager.agents:
             if hasattr(agent, 'communication_system'):
-                for signal in agent.communication_system.get_broadcast_signals():
+                for signal in agent.communication_system.active_signals:
                     if signal not in self.active_signals:
                         self.active_signals.append(signal)
 

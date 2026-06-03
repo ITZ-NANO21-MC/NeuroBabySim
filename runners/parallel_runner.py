@@ -1,6 +1,9 @@
 # runners/parallel_runner.py
-import multiprocessing
+import sys
 import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+import multiprocessing
 import sqlite3
 from runners.headless_runner import HeadlessSimulator
 from core.data_manager import DataManager

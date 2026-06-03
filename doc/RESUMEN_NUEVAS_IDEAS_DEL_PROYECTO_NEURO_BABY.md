@@ -108,3 +108,11 @@ Una vez completada y estabilizada la Fase 4, el proyecto tiene un enorme potenci
 * **El Problema**: El entorno 2D es una abstracción limitada. El aprendizaje de "objetos" y "espacio" es mucho más rico cuando se enfrenta a oclusiones, perspectivas y físicas continuas.
 * **La Solución**: Migrar la simulación a un motor 3D (Godot, Unity o Panda3D) actuando como un entorno de *Embodied Cognition*. Esto obligaría al agente a procesar percepción visual realista (RayCasting o píxeles), lidiar con la inercia y aprender navegación en un espacio continuo, lo cual es el paso previo a una Inteligencia Artificial General (AGI) aplicada a la robótica.
 
+---
+
+## 🧠 8. Apéndice: Estrategias de Consolidación del Cerebro (Q-Table & Semantic Memory)
+Durante la ejecución masiva en paralelo (Headless Mode), la base de datos `memory.db` consolida exitosamente todas las experiencias episódicas. Sin embargo, para la consolidación de la "inteligencia" matemática del agente (`.pkl`), existen tres estrategias planteadas para el futuro:
+
+1. **Opción A (Universos Independientes):** Hacer que el Runner Paralelo le dé un nombre distinto a cada bebé (Baby-Sim0, Baby-Sim1, etc.). Así, al final se generan diferentes cerebros independientes y se puede elegir cuál cargar en la simulación gráfica para ver cómo se comporta.
+2. **Opción B (Aprendizaje Federado / Fusión de Cerebros):** Crear un script matemático que, al terminar las simulaciones en paralelo, abra los cerebros `.pkl` generados, promedie los valores de las Q-Tables de todos ellos y fusione los grafos semánticos para crear un "Súper Cerebro" consolidado.
+3. **Opción C (Entrenamiento Lineal):** Para entrenar a un solo bebé masivamente sin conflictos de concurrencia, prescindir del modo paralelo y usar el modo Headless corriendo 1 sola simulación larga (ej. 10,000 ticks) para que el agente acumule el conocimiento de forma secuencial.

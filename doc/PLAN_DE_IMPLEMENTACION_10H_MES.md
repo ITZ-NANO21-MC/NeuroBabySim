@@ -20,48 +20,36 @@ Dado que dispones de **10 horas al mes** (aprox. 2.5 horas a la semana), es cruc
 * **Semana 4 (2.5h):** [x] *Test del Malvavisco* (Gratificación retrasada). **(COMPLETADO)**
 * **Entregable:** [x] 4 scripts de pruebas unitarias que corren escenarios psicológicos reales sobre el bebé. **(COMPLETADO)**
 
-### Mes 3: Escalabilidad y API REST
-**Objetivo:** Preparar el sistema para interactuar con sistemas externos y correr masivamente.
-* **Semana 1-2 (5h):** Implementar servidor FastAPI/Flask. Rutas: `/start`, `/stop`, `/status`, `/metrics`.
-* **Semana 3-4 (5h):** `ParallelSimulationRunner` (Multiprocesamiento para correr 100 simulaciones headless a la vez). Optimización básica del grid 2D.
-* **Entregable:** La simulación se puede iniciar y pausar enviando peticiones HTTP desde el navegador o Postman.
-
-### Mes 4: Documentación y Lanzamiento (Cierre Fase 4)
-**Objetivo:** Pulir y documentar para que el proyecto sea presentable a la comunidad científica/open source.
-* **Semana 1-2 (5h):** Escribir `phase4_technical_report.md` y tutoriales de uso.
-* **Semana 3-4 (5h):** Limpieza de código, refactorización menor y ejecución del *Test Maestro de 10,000 ticks*.
-* **Entregable:** Repositorio limpio, documentado y listo para ser publicado en GitHub/Papers.
+### Mes 3: Escalabilidad y Refactorización Espacial (Junio 2026)
+**Objetivo:** Optimizar el motor y solucionar atascos físicos.
+* **Semana 1-2:** [x] `HeadlessSimulator` y `ParallelSimulationRunner` (Multiprocesamiento para correr 100 simulaciones). **(COMPLETADO)**
+* **Semana 3-4:** [x] Implementar **Pathfinding A*** dinámico integrado a los comandos `move_to_`. **(COMPLETADO)**
+* **Entregable:** [x] El simulador corre masivamente en segundo plano y el bebé navega esquivando obstáculos de forma inteligente. **(COMPLETADO)**
 
 ---
 
-## 🚀 Fase 5 y Más Allá (Embodied Cognition y Visión)
+## 🚀 Fase 5: Hacia la Adultez y Lanzamiento (Junio - Agosto 2026)
 
-### Mes 5: Refactorización Espacial (Motor Functions)
-**Objetivo:** Solucionar los atascos físicos del bebé.
-* **Semana 1-2 (5h):** Implementar **Pathfinding A*** dinámico integrado a los comandos `move_to_`.
-* **Semana 3-4 (5h):** Sistema de colisiones blandas (evasión de obstáculos en movimiento y otros agentes).
-* **Entregable:** El bebé puede navegar un laberinto para llegar a la comida sin estancarse en paredes.
+### Mes 4: Mundo Reactivo y Modo "Mago de Oz" (Fines de Junio 2026)
+**Objetivo:** Darle consecuencias físicas al mundo y permitir la intervención humana.
+* **Semana 1-2 (EN PROGRESO):** Implementar **Sistema de Inventario** (manos para agarrar/soltar) y **Mundo Cambiante** (árboles que generan manzanas con el tiempo).
+* **Semana 3-4:** Implementar **Cuidador Interactivo (Wizard of Oz)** controlado por teclado (W,A,S,D) para que el investigador (tú) pueda guiar el aprendizaje del bebé.
+* **Entregable:** Un entorno de pruebas donde el investigador interactúa físicamente con la IA en tiempo real.
 
-### Mes 6: Dashboard Cognitivo Interactivo
-**Objetivo:** Ver "dentro" del cerebro en tiempo real sin saturar Pygame.
-* **Semana 1-2 (5h):** Backend (Conectar la memoria semántica y episódica a WebSockets).
-* **Semana 3-4 (5h):** Frontend ligero (React o HTML puro con D3.js) para graficar las redes neuronales y emociones en vivo.
-* **Entregable:** Una página web local que muestra los pensamientos del bebé mientras Pygame corre en otra ventana.
+### Mes 5: El Cerebro Híbrido y Dashboard Web (Julio 2026)
+**Objetivo:** Sentar las bases del lenguaje y visualizar el cerebro.
+* **Semana 1-2:** **Dashboard Cognitivo Interactivo:** Servidor local (FastAPI) y frontend web ligero para ver la tabla Q y el grafo semántico en vivo desde el navegador.
+* **Semana 3-4:** **Adquisición de Lenguaje Híbrido:** Conectar un SLM (Pequeño Modelo de Lenguaje) al Cuidador para que emita palabras ("Toma la manzana") y el bebé las ancle a sus variables físicas de hambre (Superando el Symbol Grounding Problem).
+* **Entregable:** Puedes chatear con el Cuidador y ver cómo las palabras afectan la red neuronal del bebé en el navegador.
 
-### Mes 7: Integración de Lenguaje Avanzado (SLM)
-**Objetivo:** Dejar atrás la gramática SVO manual.
-* **Semana 1-4 (10h):** Conectar la API de un modelo local pequeño (ej. Llama-3-8B cuantizado o una API externa de bajo costo) al `CommunicationSystem`. Que el modelo de lenguaje traduzca los "deseos" del bebé en texto, y el texto del usuario en "objetivos" para el bebé.
-* **Entregable:** Puedes chatear libremente con el cuidador y el bebé desde la terminal o UI.
-
-### Mes 8 y 9: El Gran Salto al 3D (Godot Engine)
-**Objetivo:** Entorno realista (Embodied Cognition).
-* **Mes 8 (10h):** Setup de Godot. Crear habitación 3D básica. Configurar la comunicación por Sockets entre Python (Cerebro) y Godot (Cuerpo).
-* **Mes 9 (10h):** Mapeo de percepción (Raycasts 3D enviados a Python) y acciones (Caminar/Girar enviados a Godot).
-* **Entregable:** El NeuroBaby cobra vida en 3D.
+### Mes 6: Documentación Final y Release Candidate (Principios de Agosto 2026)
+**Objetivo:** Pulir y empaquetar para la comunidad científica/open source.
+* **1 al 3 de Agosto:** Limpieza de código, redacción de `README.md` exhaustivo, `phase4_technical_report.md` y ejecución del *Test Maestro de 10,000 ticks*.
+* **🎯 4 DE AGOSTO DE 2026:** **Lanzamiento Público en GitHub.** (Búsqueda de colaboradores para la futura expansión 3D en Godot).
 
 ---
 
-### 💡 Consejos para trabajar a este ritmo:
-1. **No mezcles Sprints:** Con 10h al mes, el mayor enemigo es la "distracción por nuevas ideas" (Feature Creep). Si estás en el Mes 1, no toques el 3D.
-2. **Usa Ramas (Branches):** Haz un `git checkout -b mes-1-framework`.
-3. **Pide ayuda a la IA de forma modular:** Al inicio de tu sesión semanal (2.5h), pega el objetivo de esa semana y concéntrate exclusivamente en ese código.
+### 💡 Consejos para llegar al 4 de Agosto:
+1. **Foco Láser:** Quedan exactamente 2 meses. No te desvíes a mecánicas complejas que no estén en este plan.
+2. **Usa Ramas (Branches):** Haz un `git checkout -b feature/wizard-of-oz`.
+3. **Pide ayuda a la IA de forma modular:** Al inicio de tu sesión, pega el objetivo de esa semana y concéntrate exclusivamente en ese código.

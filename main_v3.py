@@ -321,6 +321,11 @@ class NeuroBabySimulatorV3:
             elif result[0] == "remove_object":
                 position = result[1]
                 self._remove_object_at(position)
+            elif result[0] == "wizard":
+                comando = result[1]
+                caregivers = [a for a in self.population_manager.agents if getattr(a, 'role', '') == 'caregiver']
+                if caregivers:
+                    caregivers[0].set_wizard_command(comando)
         elif result == "toggle_cognitive":
             self.view.show_cognitive_panel = not self.view.show_cognitive_panel
 

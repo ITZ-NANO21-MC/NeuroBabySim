@@ -664,8 +664,19 @@ class SimulationView:
                 elif event.key == pygame.K_r:
                     return "reset"
                 elif event.key == pygame.K_d:
-                    self.show_debug = not self.show_debug
-                    return True
+                    return ("wizard", "drop")
+                elif event.key == pygame.K_g:
+                    return ("wizard", "grab")
+                elif event.key == pygame.K_v:
+                    return ("wizard", "give")
+                elif event.key == pygame.K_UP:
+                    return ("wizard", "up")
+                elif event.key == pygame.K_DOWN:
+                    return ("wizard", "down")
+                elif event.key == pygame.K_LEFT:
+                    return ("wizard", "left")
+                elif event.key == pygame.K_RIGHT:
+                    return ("wizard", "right")
                 elif event.key == pygame.K_c:
                     mouse_x, mouse_y = pygame.mouse.get_pos()
                     if mouse_x < self.world_width and mouse_y < self.main_area_height:
@@ -678,6 +689,10 @@ class SimulationView:
                         grid_x = (mouse_x // Config.GRID_SIZE) * Config.GRID_SIZE
                         grid_y = (mouse_y // Config.GRID_SIZE) * Config.GRID_SIZE
                         return ("add_object", "fire", (grid_x, grid_y))
+                elif event.key == pygame.K_x:
+                    mouse_x, mouse_y = pygame.mouse.get_pos()
+                    if mouse_x < self.world_width and mouse_y < self.main_area_height:
+                        return ("remove_object", (mouse_x, mouse_y))
                 elif event.key == pygame.K_b:
                     mouse_x, mouse_y = pygame.mouse.get_pos()
                     if mouse_x < self.world_width and mouse_y < self.main_area_height:

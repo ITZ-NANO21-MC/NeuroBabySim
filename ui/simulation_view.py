@@ -99,6 +99,9 @@ class SimulationView:
         # Dibujar UI lateral
         self._draw_ui_panel()
 
+        # Dibujar panel Wizard of Oz (Fase 5)
+        self._draw_wizard_panel()
+
         # Dibujar panel cognitivo inferior
         self._draw_cognitive_panel()
 
@@ -197,6 +200,69 @@ class SimulationView:
             'dead': (80, 80, 80),
         }
         return color_map.get(state, (255, 255, 255))
+
+    def _draw_wizard_panel(self):
+        """Dibuja el panel de estado del Modo Wizard of Oz en la esquina superior izquierda."""
+        # Buscar al cuidador
+        caregiver = None
+        if self.population_manager:
+            for a in self.population_manager.agents:
+                if getattr(a, 'role', '') == 'caregiver':
+                    caregiver = a
+                    break
+        if caregiver is None:
+            return
+
+        # Dimensiones del panel
+        panel_w = 280
+        panel_h = 70
+        margin = 8
+
+        # Fondo semi-transparente
+        panel_surf = pygame.Surface((panel_w, panel_h), pygame.SRCALPHA)
+        panel_surf.fill((20, 20, 30, 180))
+
+        # Linea 1: Estado del modo
+        is_wizard = getattr(caregiver, 'wizard_mode', False)
+        if is_wizard:
+            mode_color = (100, 255, 100)
+            mode_text = "WIZARD MODE ON"
+        else:
+            mode_color = (150, 150, 150)
+            mode_text = "AUTO MODE"
+        dot_x = margin
+        dot_y = margin + 4
+        pygame.draw.circle(panel_surf, mode_color, (dot_x + 5, dot_y + 3), 5)
+        label = self.fonts['small'].render(mode_text, True, mode_color)
+        panel_surf.blit(label, (dot_x + 14, margin))
+
+        # Linea 1 (derecha): Objeto en mano
+        holding = getattr(caregiver, 'holding_object', None)
+        if holding:
+            obj_name = holding.type.value.upper() if hasattr(holding.type, 'value') else str(holding.type)
+            inv_text = f"Mano: {obj_name}"
+            inv_color = (255, 220, 100)
+        else:
+            inv_text = "Mano: [vacio]"
+            inv_color = (120, 120, 120)
+        inv_label = self.fonts['small'].render(inv_text, True, inv_color)
+        panel_surf.blit(inv_label, (panel_w // 2 + 10, margin))
+
+        # Linea 2: Controles
+        ctrl_text = "Flechas:mover | G:agarrar | D:soltar | V:dar"
+        ctrl_label = self.fonts['small'].render(ctrl_text, True, (180, 180, 200))
+        panel_surf.blit(ctrl_label, (margin, margin + 20))
+
+        # Linea 3: Posicion del cuidador
+        pos_text = f"Pos: ({int(caregiver.x)}, {int(caregiver.y)})"
+        pos_label = self.fonts['small'].render(pos_text, True, (140, 140, 160))
+        panel_surf.blit(pos_label, (margin, margin + 40))
+
+        # Dibujar borde
+        pygame.draw.rect(panel_surf, mode_color, (0, 0, panel_w, panel_h), 1, border_radius=4)
+
+        # Blit sobre la world_surface
+        self.world_surface.blit(panel_surf, (4, 4))
 
     def _draw_social_connections(self):
         """Dibuja lineas entre agentes cercanos para mostrar encuentros."""

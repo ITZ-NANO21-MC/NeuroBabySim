@@ -127,7 +127,8 @@ class NeuroBabySimulatorV3:
         print("  Phase 2: Memory (episodic/semantic/working), Q-learning, curiosity")
         print("  Phase 3: Social sensor, imitation, emotions, development, communication")
         print("  Phase 4: Metacognition, Theory of Mind (beliefs/desires/knowledge)")
-        print("\nControls: D=debug, M=cognitive panel, SPACE=pause, R=reset, ESC=quit")
+        print("\nControls: M=cognitive panel, SPACE=pause, R=reset, ESC=quit")
+        print("Wizard of Oz: Arrows=move caregiver, G=grab, D=drop, V=give to baby")
 
     def run(self):
         """Bucle principal de la simulacion multi-agente."""

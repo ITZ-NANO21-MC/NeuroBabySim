@@ -222,8 +222,8 @@ class NeuroBabySimulatorV3:
                 action = result
 
             # Ejecucion
-            # BabyAgentV3 acepta other_agents; otros agentes no
-            if isinstance(agent, BabyAgentV3):
+            # BabyAgentV3 y CaregiverAgent aceptan other_agents; otros agentes no
+            if isinstance(agent, BabyAgentV3) or getattr(agent, 'role', '') == 'caregiver':
                 success, action_msg, reward = agent.execute_action(action, self.world, other_agents)
             else:
                 success, action_msg, reward = agent.execute_action(action, self.world)
@@ -318,8 +318,19 @@ class NeuroBabySimulatorV3:
             if result[0] == "add_object":
                 obj_type, position = result[1], result[2]
                 self._add_object_by_type(obj_type, position)
+            elif result[0] == "remove_object":
+                position = result[1]
+                self._remove_object_at(position)
         elif result == "toggle_cognitive":
             self.view.show_cognitive_panel = not self.view.show_cognitive_panel
+
+    def _remove_object_at(self, position):
+        """Elimina el objeto mas cercano a la posicion del raton."""
+        nearby = self.world.get_nearby_objects(position, radius=20.0)
+        if nearby:
+            obj_to_remove = nearby[0]
+            self.world.remove_object(obj_to_remove)
+            print(f"Removed object at {position}")
 
     def _add_object_by_type(self, obj_type_str, position):
         """Anade un objeto al mundo."""

@@ -119,6 +119,10 @@ class CaregiverAgent(BaseAgent):
         self.teaching_mode = False
         self.target_baby = None
         self.demonstration_cooldown = 0
+        
+        # Modo Wizard of Oz (Fase 5)
+        self.wizard_mode = False
+        self.wizard_command = None
 
         # Sistema de ensenanza
         self.teaching_behavior = TeachingBehavior(self)
@@ -134,6 +138,11 @@ class CaregiverAgent(BaseAgent):
         self.vocabulary = Vocabulary.create_full_vocabulary()
         self.grammar_engine = GrammarEngine(self.vocabulary)
         self.production_system = ProductionSystem(self.grammar_engine)
+
+    def set_wizard_command(self, command: str):
+        """Recibe un comando desde el teclado (Modo Wizard of Oz)"""
+        self.wizard_mode = True
+        self.wizard_command = command
 
     def perceive(self, world_objects: List, other_agents: List) -> Dict:
         """Percepcion simplificada del mundo y agentes cercanos."""
@@ -175,6 +184,13 @@ class CaregiverAgent(BaseAgent):
 
     def choose_action(self, perception: Dict) -> str:
         """Elige accion: busca activamente al baby, luego ensena."""
+        # Modo Wizard of Oz: si hay un comando en cola, priorizarlo y deshabilitar modo
+        if self.wizard_mode and self.wizard_command:
+            cmd = self.wizard_command
+            self.wizard_command = None
+            self.wizard_mode = False  # Vuelve a auto si no se mantiene la tecla
+            return cmd
+
         nearby_agents = perception.get('nearby_agents', [])
         nearby_objects = perception.get('nearby_objects', [])
 
@@ -237,9 +253,30 @@ class CaregiverAgent(BaseAgent):
         # Sin baby visible: movimiento exploratorio con tendencia centrada
         return random.choice(['move_up', 'move_down', 'move_left', 'move_right', 'explore'])
 
-    def execute_action(self, action: str, world) -> Tuple[bool, str, float]:
+    def execute_action(self, action: str, world, other_agents: List = None) -> Tuple[bool, str, float]:
         """Ejecuta la accion elegida."""
         reward = 0.0
+
+        # Procesar comandos manuales de Wizard of Oz
+        if action == 'up': return self.move(0, -Config.AGENT_SPEED * self.profile.speed_multiplier, world), "Wizard Move Up", 0.0
+        if action == 'down': return self.move(0, Config.AGENT_SPEED * self.profile.speed_multiplier, world), "Wizard Move Down", 0.0
+        if action == 'left': return self.move(-Config.AGENT_SPEED * self.profile.speed_multiplier, 0, world), "Wizard Move Left", 0.0
+        if action == 'right': return self.move(Config.AGENT_SPEED * self.profile.speed_multiplier, 0, world), "Wizard Move Right", 0.0
+        if action == 'grab':
+            success, msg = self.grab_object(world)
+            return success, f"Wizard Grab: {msg}", 0.0
+        if action == 'drop':
+            success, msg = self.drop_object(world)
+            return success, f"Wizard Drop: {msg}", 0.0
+        if action == 'give':
+            # Busca al bebé para darle el objeto
+            if other_agents:
+                babies = [a for a in other_agents if getattr(a, 'role', '') == 'baby']
+                if babies:
+                    baby = babies[0]
+                    success, msg = self.give_object_to(baby, world)
+                    return success, f"Wizard Give: {msg}", 0.0
+            return False, "Wizard Give: No baby found nearby", 0.0
 
         if action.startswith('seek_baby_'):
             parts = action.split('_')

@@ -139,6 +139,9 @@ class World:
 
         # Regeneración periódica de objetos basada en configuración
         self._regenerate_objects()
+        
+        # Procesar objetos que actúan como generadores (ej. árboles que dan manzanas)
+        self._tick_generators()
 
     def _regenerate_objects(self):
         """Regenera objetos del mundo basándose en configuración de regeneración"""
@@ -170,6 +173,48 @@ class World:
                             self.objects.append(obj)
                         
                         self._update_object_grid()
+    
+    def _tick_generators(self):
+        """Procesa los objetos que actúan como generadores de otros objetos"""
+        generators = [obj for obj in self.objects if obj.properties.get('is_generator', False)]
+        
+        for gen in generators:
+            # Reducir cooldown
+            cooldown = gen.properties.get('generation_cooldown', 0)
+            if cooldown > 0:
+                gen.properties['generation_cooldown'] = cooldown - 1
+                continue
+            
+            # Si el cooldown terminó, intentar generar
+            generated_type = gen.properties.get('generates')
+            max_nearby = gen.properties.get('max_nearby_apples', 3)
+            gen_radius = gen.properties.get('generation_radius', 40)
+            
+            if not generated_type:
+                continue
+                
+            # Contar objetos del tipo generado cerca del generador
+            nearby = self.get_nearby_objects(gen.get_position(), gen_radius)
+            current_count = sum(1 for obj in nearby if obj.type == generated_type)
+            
+            if current_count < max_nearby:
+                # Generar nuevo objeto
+                angle = random.uniform(0, 2 * np.pi)
+                dist = random.uniform(gen.size, gen_radius)
+                new_x = gen.x + dist * np.cos(angle)
+                new_y = gen.y + dist * np.sin(angle)
+                
+                # Asegurar que esté dentro del mundo
+                new_x = max(0, min(self.width - Config.GRID_SIZE, new_x))
+                new_y = max(0, min(self.height - Config.GRID_SIZE, new_y))
+                
+                # Crear y añadir el objeto
+                new_obj = WorldObjectFactory.create_object(generated_type, position=(new_x, new_y))
+                self.objects.append(new_obj)
+                self._update_object_grid()
+                
+            # Resetear cooldown
+            gen.properties['generation_cooldown'] = gen.properties.get('generation_interval', 300)
     
     def get_ambient_light(self):
         """Calcula el color de luz ambiental basado en la hora"""

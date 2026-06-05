@@ -99,8 +99,14 @@ class WorldObjectFactory:
             },
             ObjectType.TREE: {
                 'obstacle': True,
-                'interactable': False,
+                'interactable': True,
                 'grabbable': False,
+                'is_generator': True,
+                'generates': ObjectType.APPLE,
+                'generation_interval': 300,
+                'generation_radius': 40,
+                'generation_cooldown': 0,
+                'max_nearby_apples': 3,
             },
             ObjectType.ROCK: {
                 'obstacle': True,

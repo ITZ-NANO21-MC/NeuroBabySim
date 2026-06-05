@@ -26,11 +26,18 @@ class BaseAgent:
             'apples_eaten': 0,
             'times_cried': 0,
             'distance_traveled': 0.0,
+            'objects_grabbed': 0,
+            'objects_dropped': 0,
+            'objects_given': 0,
         }
         
         # Historial reciente
         self.recent_positions = []
         self.max_history = 100
+        
+        # Sistema de inventario (Fase 5)
+        self.holding_object = None  # Objeto que el agente tiene en mano
+        self.max_inventory = 1      # Capacidad máxima (1 objeto a la vez)
         
     def get_position(self):
         """Devuelve la posición actual"""
@@ -197,6 +204,70 @@ class BaseAgent:
         self.energy = max(0, self.energy - 0.5)
         return True, "Crying for attention"
     
+    def grab_object(self, world):
+        """Intenta agarrar un objeto cercano del suelo"""
+        # No puede agarrar si ya tiene algo en mano
+        if self.holding_object is not None:
+            return False, "Already holding an object"
+        
+        search_radius = max(self.size * 3, 50)
+        nearby_objects = world.get_nearby_objects(self.get_position(), search_radius)
+        
+        for obj in nearby_objects:
+            if obj.properties.get('grabbable', False):
+                # Retirar objeto del mundo y guardarlo en mano
+                world.remove_object(obj)
+                self.holding_object = obj
+                self.stats['objects_grabbed'] += 1
+                return True, f"Grabbed {obj.type.value}"
+        
+        return False, "No grabbable objects nearby"
+    
+    def drop_object(self, world):
+        """Suelta el objeto en mano al suelo en la posición actual"""
+        if self.holding_object is None:
+            return False, "Not holding any object"
+        
+        # Colocar objeto en la posición del agente
+        obj = self.holding_object
+        obj.x = self.x
+        obj.y = self.y
+        
+        # Reinsertarlo en el mundo
+        world.objects.append(obj)
+        world._update_object_grid()
+        
+        dropped_type = obj.type.value
+        self.holding_object = None
+        self.stats['objects_dropped'] += 1
+        return True, f"Dropped {dropped_type}"
+    
+    def give_object_to(self, target_agent, world):
+        """Entrega el objeto en mano a otro agente (lo suelta junto a él)"""
+        if self.holding_object is None:
+            return False, "Not holding any object"
+        
+        # Calcular distancia al objetivo
+        dist = np.sqrt((self.x - target_agent.x)**2 + (self.y - target_agent.y)**2)
+        give_radius = max(self.size * 4, 80)
+        
+        if dist > give_radius:
+            return False, "Target too far away"
+        
+        # Colocar el objeto junto al agente objetivo
+        obj = self.holding_object
+        obj.x = target_agent.x + target_agent.size // 2
+        obj.y = target_agent.y + target_agent.size // 2
+        
+        # Reinsertarlo en el mundo
+        world.objects.append(obj)
+        world._update_object_grid()
+        
+        given_type = obj.type.value
+        self.holding_object = None
+        self.stats['objects_given'] += 1
+        return True, f"Gave {given_type} to {target_agent.name}"
+    
     def draw(self, screen):
         """Dibuja el agente en la pantalla"""
         # Cuerpo del agente
@@ -228,3 +299,26 @@ class BaseAgent:
             points = [(x + self.size//2, y + self.size//2) for x, y in self.recent_positions[-10:]]
             if len(points) > 1:
                 pygame.draw.lines(screen, (100, 100, 200, 100), False, points, 2)
+        
+        # Indicador de objeto en mano (Fase 5)
+        if self.holding_object is not None:
+            # Cuadro pequeño sobre la cabeza del agente con el color del objeto
+            indicator_size = self.size // 3
+            indicator_x = int(self.x + self.size // 2 - indicator_size // 2)
+            indicator_y = int(self.y - indicator_size - 2)
+            indicator_rect = pygame.Rect(indicator_x, indicator_y, indicator_size, indicator_size)
+            
+            # Dibujar fondo con color del objeto
+            obj_color = self.holding_object.color
+            pygame.draw.rect(screen, obj_color, indicator_rect, border_radius=2)
+            pygame.draw.rect(screen, (255, 255, 255), indicator_rect, 1, border_radius=2)
+            
+            # Letra del tipo de objeto
+            try:
+                font = pygame.font.SysFont(None, max(indicator_size, 12))
+                label = self.holding_object.type.value[0].upper()
+                text_surf = font.render(label, True, (255, 255, 255))
+                text_rect = text_surf.get_rect(center=indicator_rect.center)
+                screen.blit(text_surf, text_rect)
+            except Exception:
+                pass  # Si la fuente falla, solo se ve el cuadro de color

@@ -79,27 +79,33 @@ class WorldObjectFactory:
                 'edible': True,
                 'energy_value': Config.OBJECT_ENERGY_VALUES['apple'],
                 'consumable': True,
+                'grabbable': True,
             },
             ObjectType.FIRE: {
                 'dangerous': True,
                 'damage': 10,
                 'light_source': True,
+                'grabbable': False,
             },
             ObjectType.BED: {
                 'resting_spot': True,
                 'rest_efficiency': 2.0,
+                'grabbable': False,
             },
             ObjectType.WATER: {
                 'drinkable': True,
                 'hydration_value': 20,
+                'grabbable': False,
             },
             ObjectType.TREE: {
                 'obstacle': True,
                 'interactable': False,
+                'grabbable': False,
             },
             ObjectType.ROCK: {
                 'obstacle': True,
                 'interactable': False,
+                'grabbable': False,
             }
         }
         return properties.get(obj_type, {})

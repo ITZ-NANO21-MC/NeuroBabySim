@@ -12,6 +12,7 @@ from agents.role_profiles import RoleProfile
 from cognition.social.emotional_engine import EmotionalStateMachine, EmotionalExpressionSystem
 from cognition.social.communication import CommunicationSystem, SignalType
 from cognition.language import Vocabulary, GrammarEngine, ProductionSystem
+from cognition.language.gemini_connector import GeminiCaregiverConnector
 
 
 class TeachingBehavior:
@@ -138,6 +139,9 @@ class CaregiverAgent(BaseAgent):
         self.vocabulary = Vocabulary.create_full_vocabulary()
         self.grammar_engine = GrammarEngine(self.vocabulary)
         self.production_system = ProductionSystem(self.grammar_engine)
+        
+        # Conector a Gemini API para lenguaje natural
+        self.gemini_connector = GeminiCaregiverConnector(api_key="REDACTED")
 
     def set_wizard_command(self, command: str):
         """Recibe un comando desde el teclado (Modo Wizard of Oz)"""
@@ -457,26 +461,25 @@ class CaregiverAgent(BaseAgent):
         self._last_action_msg = msg
         self.update_internal_state()
 
-        # Sprint 9: Producir lenguaje (instrucciones al bebé)
+        # Sprint 9: Producir lenguaje (instrucciones al bebé) con Gemini API
         if success and np.random.random() < 0.2:  # 20% chance to speak about its action
-            speech_text = ""
-            if action_taken == 'navigate_to_food':
-                speech_text = "go food"
-            elif action_taken == 'navigate_to_water':
-                speech_text = "go water"
-            elif action_taken == 'navigate_to_bed':
-                speech_text = "go bed"
-            elif action_taken == 'eat':
-                speech_text = "eat apple"
-            elif action_taken == 'drink':
-                speech_text = "drink water"
-            elif action_taken == 'rest':
-                speech_text = "sleep bed"
+            # Determinar estado del bebé si lo conocemos
+            baby_status = "Desconocido"
+            if other_agents:
+                babies = [a for a in other_agents if getattr(a, 'role', '') == 'baby']
+                if babies:
+                    baby = babies[0]
+                    baby_status = f"hambre {baby.hunger:.0f}/100, energía {baby.energy:.0f}/100"
+            
+            context = f"El cuidador acaba de hacer la acción '{action_taken}'. Estado del bebé cercano: {baby_status}."
 
-            if speech_text:
+            def on_speech_ready(text):
                 self.communication_system.emit(
-                    SignalType.SPEECH, current_tick=0, text=speech_text
+                    SignalType.SPEECH, current_tick=0, text=text
                 )
+                print(f"[Gemini Speech] Cuidador dice: '{text}'")
+            
+            self.gemini_connector.request_speech_async(context, on_speech_ready)
         return success, msg, reward
 
     def update_internal_state(self):

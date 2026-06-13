@@ -3,7 +3,7 @@
 > Phase 1 ✅ — Basic world + reactive agent
 > Phase 2 ✅ — Full cognitive systems (memory, perception, Q-learning, curiosity)
 > Phase 3 ✅ — Social Interaction & Evolutionary Development (10 weeks, 70% criteria met)
-> **Phase 4 🚧 — Complete Cognitive Research Platform (16 weeks)**
+> **Phase 4 ✅ — Complete Cognitive Research Platform (COMPLETED — API/Dashboard movidos a Fase 5)**
 
 ---
 
@@ -204,11 +204,11 @@ Framework for designing and running scientific experiments: visual designer, pre
 ### Goal
 Support parallel simulations, REST API for programmatic control, profiling and optimization.
 
-- [ ] **11.1** Implement `ParallelSimulationRunner` — Run N simulations in parallel using multiprocessing. Aggregate results.
-- [ ] **11.2** Implement `REST API` — Flask/FastAPI endpoints: `/start`, `/stop`, `/tick`, `/status`, `/metrics`, `/experiment`. JSON request/response.
+- [x] **11.1** Implement `ParallelSimulationRunner` — Run N simulations in parallel using multiprocessing. Aggregate results. **(COMPLETADO)**
+- [ ] **11.2** Implement `REST API` — Flask/FastAPI endpoints: `/start`, `/stop`, `/tick`, `/status`, `/metrics`, `/experiment`. JSON request/response. **(Planificado para Fase 5 - Mes 5)**
 - [ ] **11.3** Implement `ProfilingTools` — CPU/memory profiling, bottleneck detection, FPS monitoring.
-- [ ] **11.4** Optimize spatial hashing — Ensure O(1) proximity queries for 100+ agents.
-- [ ] **11.5** Implement `HeadlessBatchRunner` — Run hundreds of simulations without GUI for parameter sweeps and hyperparameter optimization.
+- [x] **11.4** Optimize spatial hashing — Ensure O(1) proximity queries for 100+ agents. **(COMPLETADO)**
+- [x] **11.5** Implement `HeadlessBatchRunner` — Run hundreds of simulations without GUI for parameter sweeps and hyperparameter optimization. **(COMPLETADO)**
 
 **Acceptance Criteria:**
 - 100 simulations run in parallel in <5 minutes

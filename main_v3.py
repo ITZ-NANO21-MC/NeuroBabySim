@@ -130,6 +130,10 @@ class NeuroBabySimulatorV3:
         print("\nControls: M=cognitive panel, SPACE=pause, R=reset, ESC=quit")
         print("Wizard of Oz: Arrows=move caregiver, G=grab, D=drop, V=give to baby")
 
+        # Iniciar Dashboard Web
+        from ui.dashboard.app import start_dashboard_server
+        self.dashboard_thread = start_dashboard_server(self.baby)
+
     def run(self):
         """Bucle principal de la simulacion multi-agente."""
         cognitive_update_interval = 10

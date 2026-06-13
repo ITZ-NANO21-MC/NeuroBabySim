@@ -1,0 +1,79 @@
+<!-- ui/dashboard/templates/index.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Cognitivo — NeuroBabySim</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>NeuroBabySim — Dashboard Cognitivo</h1>
+        <div id="status-bar">
+            <span class="status-indicator" id="status-indicator"></span>
+            <span id="status-text">Conectando...</span>
+            <span class="tick-display">Tick: <span id="tick-counter">—</span></span>
+        </div>
+    </header>
+
+    <div id="metricas-bar">
+        <div class="metrica">
+            <span class="metrica-valor" id="metrica-entradas-q">0</span>
+            <span class="metrica-etiqueta">Entradas Q</span>
+        </div>
+        <div class="metrica">
+            <span class="metrica-valor" id="metrica-conceptos">0</span>
+            <span class="metrica-etiqueta">Conceptos</span>
+        </div>
+        <div class="metrica">
+            <span class="metrica-valor" id="metrica-relaciones">0</span>
+            <span class="metrica-etiqueta">Relaciones</span>
+        </div>
+    </div>
+
+    <main>
+        <section id="panel-q-table">
+            <h2>Tabla Q</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Estado</th>
+                            <th>Descripcion</th>
+                            <th title="move_up">UP</th>
+                            <th title="move_down">DN</th>
+                            <th title="move_left">LF</th>
+                            <th title="move_right">RT</th>
+                            <th title="eat">EAT</th>
+                            <th title="drink">DRK</th>
+                            <th title="rest">RST</th>
+                            <th title="cry">CRY</th>
+                            <th title="explore">EXP</th>
+                            <th title="navigate_to_food">→FD</th>
+                            <th title="navigate_to_bed">→BD</th>
+                            <th title="navigate_to_water">→WTR</th>
+                            <th title="navigate_away_danger">←DNG</th>
+                            <th>Mejor</th>
+                            <th>Max Q</th>
+                        </tr>
+                    </thead>
+                    <tbody id="q-table-body">
+                        <tr><td colspan="16" class="loading">Esperando datos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="panel-grafo">
+            <h2>Grafo Semantico</h2>
+            <div id="grafo-container">
+                <canvas id="grafo-canvas"></canvas>
+            </div>
+            <div id="grafo-leyenda"></div>
+        </section>
+    </main>
+
+    <script src="/static/main.js"></script>
+</body>
+</html>

@@ -32,13 +32,13 @@ Dado que dispones de **10 horas al mes** (aprox. 2.5 horas a la semana), es cruc
 
 ### Mes 4: Mundo Reactivo y Modo "Mago de Oz" (Fines de Junio 2026)
 **Objetivo:** Darle consecuencias físicas al mundo y permitir la intervención humana.
-* **Semana 1-2 (EN PROGRESO):** Implementar **Sistema de Inventario** (manos para agarrar/soltar) y **Mundo Cambiante** (árboles que generan manzanas con el tiempo).
-* **Semana 3-4:** Implementar **Cuidador Interactivo (Wizard of Oz)** controlado por teclado (W,A,S,D) para que el investigador (tú) pueda guiar el aprendizaje del bebé.
-* **Entregable:** Un entorno de pruebas donde el investigador interactúa físicamente con la IA en tiempo real.
+* **Semana 1-2 (5h):** [x] Implementar **Sistema de Inventario** (manos para agarrar/soltar) y **Mundo Cambiante** (árboles que generan manzanas con el tiempo). **(COMPLETADO)**
+* **Semana 3-4 (5h):** [x] Implementar **Cuidador Interactivo (Wizard of Oz)** controlado por teclado (Flechas, G=agarrar, D=soltar, V=dar) con panel visual HUD. **(COMPLETADO)**
+* **Entregable:** [x] Un entorno de pruebas donde el investigador interactúa físicamente con la IA en tiempo real. **(COMPLETADO)**
 
 ### Mes 5: El Cerebro Híbrido y Dashboard Web (Julio 2026)
 **Objetivo:** Sentar las bases del lenguaje y visualizar el cerebro.
-* **Semana 1-2:** **Dashboard Cognitivo Interactivo:** Servidor local (FastAPI) y frontend web ligero para ver la tabla Q y el grafo semántico en vivo desde el navegador.
+* **Semana 1-2:** [x] **Dashboard Cognitivo Interactivo:** Servidor local (Flask) y frontend web ligero para ver la tabla Q y el grafo semántico en vivo desde el navegador. **(COMPLETADO)**
 * **Semana 3-4:** **Adquisición de Lenguaje Híbrido:** Conectar un SLM (Pequeño Modelo de Lenguaje) al Cuidador para que emita palabras ("Toma la manzana") y el bebé las ancle a sus variables físicas de hambre (Superando el Symbol Grounding Problem).
 * **Entregable:** Puedes chatear con el Cuidador y ver cómo las palabras afectan la red neuronal del bebé en el navegador.
 

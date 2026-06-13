@@ -4,35 +4,68 @@
 [![Framework](https://img.shields.io/badge/cognitive--simulation-biologically--inspired-purple.svg)]()
 [![Graphics](https://img.shields.io/badge/graphics-pygame-orange.svg)](https://www.pygame.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
+[![Status](https://img.shields.io/badge/phase-4%20complete-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-7%20suites-blue.svg)]()
 
-**NeuroBabySim** es una plataforma de simulación cognitiva de vanguardia basada en agentes biológicamente inspirados. La simulación modela los sistemas cognitivos, metacognitivos y de desarrollo de un agente bebé virtual en interacción con cuidadores y su entorno, utilizando un motor gráfico ligero implementado en **Python y Pygame**.
+> **NeuroBabySim** — Plataforma de simulación cognitiva multi-agente biológicamente inspirada. Un bebé virtual aprende, siente, recuerda y se desarrolla en un mundo 2D interactivo con cuidadores, pares y sistemas metacognitivos.
+
+![Placeholder: Captura de pantalla de la simulación](doc/screenshot_placeholder.png)
+
+---
+
+## 📋 Tabla de Contenidos
+
+- [Arquitectura](#-mapa-de-arquitectura)
+- [Características](#-características-principales)
+- [Instalación](#-instalación)
+- [Uso](#-guía-de-uso)
+- [Experimentos Científicos](#-framework-de-experimentos-científicos)
+- [Estructura del Proyecto](#-estructura-del-proyecto)
+- [Desarrollo](#-pautas-de-desarrollo)
 
 ---
 
 ## 🗺️ Mapa de Arquitectura
 
-```mermaid
-graph TD
-    A[main_v3.py] --> B[core / Config & Constants]
-    A --> C[world / Spatial Hashing & Day/Night]
-    A --> D[agents / BaseAgent & BabyAgentV3]
-    D --> E[cognition / Core Brain]
-    
-    subgraph Cognición
-        E --> E1[memory / Episodic, Semantic, Working]
-        E --> E2[perception / Vision & Interoception]
-        E --> E3[learning / Q-Learning, Curiosity, Imitation]
-        E --> E4[drives / Hunger, Energy, Social]
-        E --> E5[theory_of_mind / Empathy & Social Models]
-    end
-    
-    A --> F[ui / Pygame View & MemoryViewer]
-    
-    subgraph Framework Científico
-        G[test_scripts/run_experiment.py] --> H[experiments / ExperimentDesigner & DataCollector]
-        I[test_scripts/run_ab_test.py] --> J[experiments / ABTestRunner]
-        K[test_scripts/run_report.py] --> L[experiments / ReportGenerator]
-    end
+```
+┌────────────────────────────────────────────────────────────┐
+│                       main_v3.py                           │
+│              NeuroBabySimulatorV3                          │
+├─────────┬──────────┬──────────┬──────────┬────────────────┤
+│  core   │  world   │  agents  │ cognition│      ui        │
+│ Config  │ Spatial  │ Baby     │ Memoria  │  Pygame View   │
+│ Consts  │ Day/Night│ Caregiver│ Percep.  │  MemoryViewer  │
+│ Enums   │ Physics  │ Peer     │ Learning │  Web Dashboard │
+│         │ Factory  │ Stranger │ Social   │  (Flask)       │
+│         │          │ Pop.Mgr  │ MetaCog  │                │
+│         │          │          │ ToM      │                │
+│         │          │          │ Language │                │
+└─────────┴──────────┴──────────┴──────────┴────────────────┘
+```
+
+### Cerebro Híbrido del Bebé
+
+```
+Percepción Visual ──┐
+(FOV 150px, 8 sect) │
+                    ├──> Memoria de Trabajo ──> Q-Learning ──> Acción
+Interocepción ──────┘    (7±2 buffer)          (ε-greedy)
+(hambre, energía,                               │
+ fatiga, dolor)                                 ├── Curiosidad (bonus intrínseco)
+                                                └── Replay (batch 32)
+       ┌──────────────────────────────────────────┐
+       │  Consolidación periódica (c/1000 ticks)  │
+       └──────────────┬───────────────────────────┘
+                      ▼
+            ┌─────────────────┐
+            │  Memoria Episódica│◄──────────────►│  Memoria Semántica  │
+            │  (1000 eventos)   │                │  (grafo NetworkX)   │
+            └─────────────────┘                └─────────────────────┘
+
+Sistemas Sociales: ImitationLearner, EmotionalEngine, DevelopmentalStages
+Metacognición: ConfidenceEstimator, ErrorMonitor, StrategySelector, SelfModel
+Theory of Mind: BeliefAttribution, DesireAttribution, KnowledgeTracker
+Lenguaje: Vocabulary, GrammarEngine, ProductionSystem + Gemini API
 ```
 
 ---
@@ -40,78 +73,123 @@ graph TD
 ## 🚀 Características Principales
 
 ### 1. Arquitectura Cognitiva del Bebé (`BabyAgentV3`)
-*   **Percepción e Interocepción:** Sistema de visión con rango de FOV y sensor social junto con monitores biológicos de hambre, energía y cansancio.
-*   **Memoria Multimodal:** 
-    *   *Working Memory:* Registro temporal inmediato de percepciones.
-    *   *Episodic Memory:* Almacén asociativo de vivencias con consolidación periódica.
-    *   *Semantic Memory:* Extracción y abstracción de conceptos estables a partir de experiencias.
-*   **Aprendizaje y Motivación:** Algoritmo **Q-learning** adaptativo impulsado por curiosidad intrínseca (curiosity drives) y homeostasis biológica.
-*   **Teoría de la Mente e Imitación:** Modelado empático del cuidador, aprendizaje social y de imitación (`ImitationLearner`).
-*   **Desarrollo por Etapas:** Transiciones evolutivas dinámicas (Ej. de `REFLEX` a `SENSORIMOTOR`) basadas en hitos biológicos y cognitivos.
 
-### 2. Entorno Dinámico (`world`)
-*   Sistema de física bidimensional simple con **Spatial Hashing** para consultas de colisión ultrarrápidas.
-*   Ciclos de **Día y Noche** que afectan dinámicamente las necesidades físicas y el comportamiento social del agente.
-*   Fábrica de objetos interactivos: Manzanas (comida), Fuego (peligro), Cama (descanso), Agua (hidratación), etc.
+| Sistema | Descripción |
+|---------|-------------|
+| **Percepción Visual** | Campo de visión de 150px, 8 sectores angulares, detección de cambios |
+| **Interocepción** | Sensaciones internas: hambre (sigmoid), fatiga, dolor, comodidad |
+| **Memoria de Trabajo** | Buffer atencional con capacidad 7±2 y decaimiento temporal |
+| **Memoria Episódica** | Almacén de 1000 vivencias con recuperación por similitud y consolidación |
+| **Memoria Semántica** | Grafo de conceptos (NetworkX) con relaciones y activación por uso |
+| **Q-Learning** | Tabular con ε-greedy, decaimiento exponencial (0.9995), experience replay (batch 32) |
+| **Curiosidad** | Motivación intrínseca por novedad, decae con visitas repetidas |
+| **Desarrollo por Etapas** | `REFLEX` → `SENSORIMOTOR` → `PREOPERATIONAL` basado en hitos |
+| **Teoría de la Mente** | Atribución de creencias, deseos, conocimiento, detección de falsas creencias |
 
-### 3. Framework de Experimentos Científicos (`experiments`)
-*   **Diseño de Escenarios:** Configuración declarativa de mundos, poblaciones y eventos programados mediante **JSON y YAML**.
-*   **DataCollector:** Recolección en tiempo real de 11 variables e indicadores biológicos, metacognitivos y de aprendizaje del bebé.
-*   **Pruebas A/B Controladas:** Ejecución de pruebas científicas *side-by-side* utilizando **la misma semilla aleatoria** para medir con precisión deltas en los cambios de comportamiento del bebé.
-*   **Generador de Reportes:** Genera automáticamente reportes de nivel científico en formatos **HTML interactivos** y **Markdown**.
+### 2. Sistema Social Multi-Agente
+
+- **Cuidador** controlable (Wizard of Oz): flechas para mover, G=agarrar, D=soltar, V=dar
+- **Pares**: agentes autónomos con comportamiento básico
+- **Extraños**: agentes con respuesta de precaución
+- **Contagio emocional** entre agentes cercanos (cada 5 ticks)
+- **Imitación**: `ImitationLearner` observa y replica acciones del cuidador
+- **Comunicación**: sistema de señales con buffer global y producción de lenguaje
+
+### 3. Entorno Dinámico
+
+- Física 2D con **Spatial Hashing** para colisiones ultrarrápidas
+- Ciclo **día/noche** que afecta necesidades y comportamiento social
+- Objetos interactivos: 🍎 Manzana (comida), 🔥 Fuego (peligro), 🛏️ Cama (descanso), 💧 Agua, 🌳 Árbol, 🪨 Roca
+- Persistencia del cerebro del bebé entre sesiones (`save_state` / `load_state`)
+
+### 4. Framework de Experimentos Científicos
+
+| Herramienta | Propósito |
+|-------------|-----------|
+| `run_experiment.py` | Simulación headless con configuración YAML/JSON |
+| `run_ab_test.py` | Comparación A/B side-by-side con misma semilla |
+| `run_report.py` | Genera reportes HTML/Markdown desde JSON de resultados |
+| `DataCollector` | Recolección en tiempo real de 11+ variables |
 
 ---
 
-## 🛠️ Instalación y Configuración
+## 🛠️ Instalación
 
-### Requisitos Previos
-*   Python 3.10 o superior.
+```bash
+# Requisito: Python 3.10+
+git clone https://github.com/tu_usuario/NeuroBabySim.git
+cd NeuroBabySim
+pip install -r requirements.txt
+```
 
-### Configuración del Entorno
-1.  Clona el repositorio:
-    ```bash
-    git clone https://github.com/tu_usuario/NeuroBabySim.git
-    cd NeuroBabySim
-    ```
-2.  Instala las dependencias necesarias:
-    ```bash
-    pip install -r requirements.txt
-    ```
+### Dependencias
+
+```
+pygame==2.5.0        # Renderizado 2D y eventos
+numpy==1.24.0        # Cómputo numérico
+networkx==3.1        # Grafo de memoria semántica
+scikit-learn==1.3.0  # Utilidades ML
+pandas==2.0.0        # Análisis de datos
+matplotlib==3.7.0    # Visualización
+pyyaml==6.0          # Configuración experimental
+python-igraph==0.10.8# Visualización de grafos
+```
 
 ---
 
-## 🕹️ Guía de Uso y Comandos
+## 🕹️ Guía de Uso
 
-### 1. Ejecutar la Simulación Interactiva (Con Interfaz Gráfica)
-Inicia la simulación estándar para interactuar visualmente con el bebé y su cuidador:
+### Simulación Interactiva
+
 ```bash
-python main_v3.py
+python3 main_v3.py
 ```
-*   **Controles en Simulación:**
-    *   `ESPACIO`: Pausar / Reanudar la simulación.
-    *   `R`: Reiniciar simulación.
-    *   `M`: Alternar la visualización del panel cognitivo avanzado.
-    *   `C`, `F`, `B`, `W`, `T`, `K`: Colocar objetos dinámicamente (Manzana, Fuego, Cama, Agua, Árbol, Roca).
-    *   `ESC`: Salir de la aplicación.
 
-### 2. Ejecutar un Experimento Individual (Headless)
-Ejecuta simulaciones científicas rápidas sin renderizar gráficos:
+El **Dashboard Web** se inicia automáticamente en el navegador (Flask).
+
+### Controles
+
+| Tecla | Acción |
+|-------|--------|
+| `ESPACIO` | Pausar / Reanudar |
+| `R` | Reiniciar simulación |
+| `M` | Alternar panel cognitivo |
+| `C` / `F` / `B` / `W` / `T` / `K` | Colocar: Manzana / Fuego / Cama / Agua / Árbol / Roca |
+| `← ↑ ↓ →` | Mover cuidador (Wizard of Oz) |
+| `G` / `D` / `V` | Cuidador: agarrar / soltar / dar al bebé |
+| `ESC` | Salir |
+
+### Experimentos Headless (sin Pygame)
+
 ```bash
-python test_scripts/run_experiment.py [ruta_a_config.json/yaml]
+# Experimento individual (auto-genera YAML si no se pasa archivo)
+python3 test_scripts/run_experiment.py
+
+# Comparación A/B (demo: alta exploración ε=0.7 vs baja ε=0.1)
+python3 test_scripts/run_ab_test.py
+
+# Generar reporte desde resultados
+python3 test_scripts/run_report.py logs/experimentos/resultado.json html
 ```
-*(Si no se proporciona archivo, autogenera una plantilla estructurada en YAML `experiments/prebuilt/test_exp.yaml` y la ejecuta).*
 
-### 3. Ejecutar una Comparación Científica A/B
-Compara dos variantes de agente de forma simultánea bajo idénticas condiciones iniciales:
-```bash
-python test_scripts/run_ab_test.py [config_a.yaml] [config_b.yaml]
-```
-*(Si no se proveen parámetros, ejecuta el **modo demo** comparando un bebé con Exploración Alta $\epsilon=0.7$ vs. Exploración Baja $\epsilon=0.1$ bajo la misma semilla).*
+### Tests
 
-### 4. Generar Reportes Estadísticos
-Compila los JSON de resultados de experimentos en reportes visuales:
 ```bash
-python test_scripts/run_report.py logs/experiments/tu_resultado.json [html|md]
+# Suite completa (7 archivos)
+python3 -m unittest discover tests -v
+
+# Suites individuales
+python3 -m unittest tests/test_cognitive_systems.py -v
+python3 -m unittest tests/test_metacognition.py -v
+python3 -m unittest tests/test_theory_of_mind.py -v
+python3 -m unittest tests/test_social_systems.py -v
+python3 -m unittest tests/test_emotional_systems.py -v
+python3 -m unittest tests/test_survival_learning.py -v
+python3 -m unittest tests/test_integration_f3.py -v
+
+# Scripts ad-hoc
+python3 test_scripts/test_hunger.py
+python3 test_scripts/test_v3_headless.py
 ```
 
 ---
@@ -120,33 +198,43 @@ python test_scripts/run_report.py logs/experiments/tu_resultado.json [html|md]
 
 ```
 NeuroBabySim/
-│
-├── core/             # Configuración global, constantes y enumeraciones base.
-├── world/            # Física del mundo, mapa, ciclo día/noche y espacial hashing.
-├── agents/           # Definiciones de agentes (Bebé V2/V3, Cuidador, Extraño, Pares).
-│
-├── cognition/        # Módulos cognitivos (Sistemas de memoria, aprendizaje, etc.)
-│   ├── memory/       # Memoria episódica, semántica y de trabajo.
-│   ├── learning/     # Algoritmo Q-Learning, curiosidad e imitación social.
-│   ├── perception/   # Sistemas de visión adaptativa e interocepción.
-│   └── theory_of_mind/# Modelado social y empatía.
-│
-├── ui/               # Renderizado de Pygame y visor interactivo de memorias.
-├── experiments/      # Código del framework científico de experimentos.
-├── test_scripts/     # Scripts de prueba, depuración y utilidades de ejecución.
-├── tests/            # Suite de pruebas unitarias automatizadas (unittest/pytest).
-└── doc/              # Documentación técnica, planes y roadmaps de desarrollo.
+├── core/              # Config, constantes, enums (ObjectType, ActionType, AgentState)
+├── world/             # Mundo 2D, spatial hashing, ciclo día/noche, fábrica de objetos
+├── agents/            # BabyAgentV2, BabyAgentV3, CaregiverAgent, PeerAgent, StrangerAgent
+│                      # PopulationManager: ciclo de vida multi-agente
+├── cognition/         # Sistemas cognitivos completos
+│   ├── memory/        # Episódica, Semántica (NetworkX), De Trabajo (7±2)
+│   ├── perception/    # Visión (FOV 150px, 8 sectores), Interocepción
+│   ├── learning/      # Q-Learning tabular, Curiosidad, Experience Replay
+│   ├── social/        # SocialSensor, ImitationLearner, EmotionalEngine,
+│   │                  # DevelopmentalStages, CommunicationSystem
+│   ├── metacognition/ # ConfidenceEstimator, ErrorMonitor, StrategySelector, SelfModel
+│   ├── theory_of_mind/# BeliefAttribution, DesireAttribution, KnowledgeTracker, FalseBelief
+│   ├── language/      # Vocabulary, GrammarEngine, ProductionSystem, Gemini Connector
+│   └── motor/         # Pathfinding (A*)
+├── ui/                # SimulationView (Pygame), MemoryViewer, Dashboard (Flask)
+├── experiments/       # ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
+├── test_scripts/      # 21 scripts headless y ad-hoc
+├── tests/             # 7 suites unittest
+├── doc/               # Documentación técnica y roadmaps
+├── logs/              # Logs JSON de simulación
+└── saves/             # Estados de cerebro persistidos
 ```
 
 ---
 
-## 🔬 Pautas de Desarrollo y Estilo de Código
+## 🔬 Pautas de Desarrollo
 
-Para mantener la consistencia y rigor científico del proyecto, todo desarrollador debe adherirse a las siguientes normas descritas en la guía técnica:
-*   **Idiomas:** Todo comentario de código, documentación técnica e interfaces debe ser escrito en **Español**.
-*   **Importaciones:** 
-    1. Librería estándar de Python.
-    2. Librerías de terceros (Pygame, Numpy, Yaml).
-    3. Importaciones absolutas internas (ej. `from core.config import Config`).
-*   **Tipado:** El código nuevo debe incluir anotaciones de tipo (`typing`) en las firmas de los métodos.
-*   **Manejo de Errores:** Evitar excepciones customizadas innecesarias; preferir cláusulas de guardia que retornen `None` o `False` y usar `ValueError` para validaciones críticas.
+- **Idioma**: Código, comentarios y documentación en **Español**
+- **Imports**: stdlib → third-party → internos (absolutos: `from core.config import Config`)
+- **Tipado**: Código nuevo con type hints (`typing.Dict, List, etc.`)
+- **Errores**: `ValueError` para validación, cláusulas de guardia, `print()` para logging
+- **Tests**: `unittest` (stdlib), sin pytest. Cada test crea sus propios objetos
+- **Legacy**: `legacys/` y `agents/legacy/` — no modificar
+- **Roadmaps**: `ROADMAP.md` (Fases 1-5) y `ROADMAP_PHASE4.md` (detalle Fase 4)
+
+---
+
+<div align="center">
+  <sub>NeuroBabySim — Cognitive Simulation Research Platform | MIT License</sub>
+</div>

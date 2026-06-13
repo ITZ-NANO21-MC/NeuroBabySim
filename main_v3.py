@@ -136,7 +136,6 @@ class NeuroBabySimulatorV3:
 
     def run(self):
         """Bucle principal de la simulacion multi-agente."""
-        cognitive_update_interval = 10
         self._last_cog_update = 0
 
         while self.running:

@@ -233,6 +233,10 @@ class NeuroBabySimulatorV3:
             perception = agent.perceive(world_objects, other_agents)
 
             # Decision
+            # --- V4 PREPARATION ---
+            # Aquí se reemplazará la llamada directa a 'choose_action'
+            # por la invocación del nuevo 'Motor Cíclico' (Cyclic Engine).
+            # ----------------------
             result = agent.choose_action(perception)
             # V2/V3 choose_action returns (action_str, decision_info); others return str
             if isinstance(result, tuple):

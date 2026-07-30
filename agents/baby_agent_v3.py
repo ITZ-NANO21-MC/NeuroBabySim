@@ -55,6 +55,10 @@ from cognition.language import (
 class BabyAgentV3(BabyAgentV2):
     """Agente bebe de Fase 3: mantiene todos los sistemas cognitivos de V2
     y añade percepcion social, foundation para imitacion y etapas de desarrollo."""
+    # --- V4 PREPARATION ---
+    # El estado interno del agente se migrará a un 'BrainState'
+    # gestionado por hilos/ciclos independientes.
+    # ----------------------
 
     def __init__(self, x: int, y: int, name: str = "NeuroBaby-3"):
         super().__init__(x, y, name)

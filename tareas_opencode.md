@@ -32,12 +32,12 @@
   - **Entregable:** Datos guardados en `logs/experiments/` (archivo JSON).
   - **Criterio de éxito:** Los datos se generan sin errores y contienen métricas básicas (hambre, energía, acciones).
 
-- [ ] **Tarea 3: Análisis Rápido de Resultados**
+- [x] **Tarea 3: Análisis Rápido de Resultados**
   - **Instrucción:** Crear un script `test_scripts/analyze_baseline.py` que cargue el JSON generado y calcule un resumen de las acciones y estadísticas, guardándolo en `logs/experiments/baseline_summary.csv`.
   - **Entregable:** Script de análisis y archivo `.csv` con la tabla resumen.
   - **Criterio de éxito:** El archivo CSV existe y contiene los promedios correctos de la línea base.
 
-- [ ] **Tarea 4: Limpieza y Preparación para V4**
+- [x] **Tarea 4: Limpieza y Preparación para V4**
   - **Instrucción:** Crear el documento `doc/linea_base_v3.md` con los resultados, asegurar el `requirements.txt`, y dejar los comentarios `# V4` en `main_v3.py` y `agents/baby_agent_v3.py`.
   - **Entregable:** Repositorio limpio y listo para el siguiente paso (V4).
   - **Criterio de éxito:** La documentación es clara y los puntos de entrada para la nueva arquitectura (motor cíclico) están marcados.

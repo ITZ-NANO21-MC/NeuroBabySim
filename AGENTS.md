@@ -1,100 +1,95 @@
 # AGENTS.md — NeuroBabySim Development Guide
 
-## Project Overview
-Cognitive simulation of a baby agent with biologically-inspired systems (memory, perception, Q-learning, curiosity). Python + Pygame.
+Cognitive simulation of a baby agent with biologically-inspired systems (Phase 4: complete). Python + Pygame.
 
 ## Commands
 
-### Setup
 ```bash
+# Setup
 pip install -r requirements.txt
+
+# Run simulation (current entrypoint)
+python3 main_v3.py                 # or ./run_sim.sh
+
+# Tests (use python3, not python — no symlink)
+python3 -m unittest tests/test_cognitive_systems.py -v
+python3 -m unittest tests/test_metacognition.py -v
+python3 -m unittest tests/test_theory_of_mind.py -v
+python3 -m unittest tests/test_social_systems.py -v
+python3 -m unittest tests/test_emotional_systems.py -v
+python3 -m unittest tests/test_survival_learning.py -v
+python3 -m unittest tests/test_integration_f3.py -v
+./run_tests.sh                     # runs only test_cognitive_systems.py
+
+# Headless experiments (no Pygame)
+python3 test_scripts/run_experiment.py    # auto-generates YAML config
+python3 test_scripts/run_ab_test.py       # demo: high vs low exploration
+python3 test_scripts/run_report.py logs/experiments/result.json html
+python3 test_scripts/test_hunger.py       # ad-hoc survival test
+python3 test_scripts/test_v3_headless.py  # V3 headless benchmark (2000 ticks)
 ```
 
-### Run Simulation
-```bash
-python main_v2.py         # or ./run_sim.sh
-```
+## Controls
 
-### Run Tests
-```bash
-# All tests (pytest or unittest):
-python -m pytest tests/test_cognitive_systems.py -v
-python -m unittest tests/test_cognitive_systems.py -v
-./run_tests.sh
-
-# Single test method:
-python -m unittest tests/test_cognitive_systems.py::TestCognitiveSystems::test_q_learning_basic -v
-python -m unittest tests/test_cognitive_systems.py -k test_q_learning_basic -v
-
-# Standalone ad-hoc test:
-python test_hunger.py
-```
-
-### Controls (during simulation)
-SPACE=pause, R=reset, M=toggle cognitive panel, C/F/B/W/T/K=add objects, ESC=quit
+| Key | Action |
+|-----|--------|
+| SPACE | Pause/Resume |
+| R | Reset simulation |
+| M | Toggle cognitive panel |
+| C/F/B/W/T/K | Add apple/fire/bed/water/tree/rock |
+| Arrows | Move caregiver (Wizard of Oz) |
+| G / D / V | Caregiver: grab / drop / give to baby |
+| ESC | Quit |
 
 ## Architecture
+
 ```
-core/          - Config, constants (ObjectType, ActionType, AgentState enums)
-world/         - World class (spatial hashing, day/night), GameObject factory
-agents/        - BaseAgent, BabyAgentV2 (cognitive systems)
-cognition/     - memory/ (episodic, semantic, working), perception/ (vision, interoception),
-               learning/ (Q-learning, curiosity), drives/
-ui/            - SimulationView (Pygame), MemoryViewer
-tests/         - unittest-based cognitive system tests
+main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
+├── core/         → Config, Constants (ObjectType, ActionType, AgentState enums)
+├── world/        → World (spatial hashing, day/night), GameObject factory
+├── agents/       → BabyAgentV2, BabyAgentV3, CaregiverAgent, PeerAgent, StrangerAgent
+│                  PopulationManager handles multi-agent lifecycle
+├── cognition/    → All cognitive systems
+│   ├── memory/       → Episodic, Semantic, Working
+│   ├── perception/   → Vision (FOV), Interoception (hunger, energy, fatigue)
+│   ├── learning/     → Q-learning (tabular, ε-greedy, experience replay), Curiosity
+│   ├── drives/       → Internal drive regulation (empty)
+│   ├── social/       → SocialSensor, ImitationLearner, EmotionalEngine,
+│   │                  DevelopmentalStages, CommunicationSystem
+│   ├── metacognition/ → Confidence, ErrorMonitor, StrategySelector, SelfModel
+│   ├── theory_of_mind/ → Belief/Desire attribution, KnowledgeTracker, FalseBelief
+│   ├── language/     → Vocabulary, Grammar, WordLearning, Production (Gemini connector)
+│   └── motor/        → Pathfinding
+├── ui/           → SimulationView (Pygame), MemoryViewer, Dashboard (Flask web)
+├── experiments/  → ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
+├── test_scripts/ → Headless runners and ad-hoc tests (21 scripts)
+└── tests/        → unittest suites (7 files)
 ```
 
 ## Code Style
 
-### Imports
-- Group: stdlib → third-party → internal (blank line between groups)
-- Use absolute imports from project root: `from core.config import Config`
-- No relative imports (`from . import ...`)
-- `sys.path` manipulation only in test files
+- **Comments/docstrings**: Spanish, triple-quoted `"""..."""`
+- **Imports**: stdlib → third-party → internal (blank-line groups), absolute paths from root (`from core.config import Config`)
+- **No relative imports** (`from . import ...`); `sys.path.insert()` only in test files
+- **Naming**: Classes `PascalCase`, methods `snake_case`, constants `UPPER_SNAKE_CASE`
+- **Types**: New code includes type hints (`typing.Dict, List, etc.`); older code untyped
+- **Error handling**: `ValueError` for validation, guard clauses returning `None`/`False` preferred, no logging module — use `print()`
+- **No linter/formatter config** (no ruff, flake8, black, pyproject.toml)
 
-### Formatting
-- 4-space indentation, no tabs
-- Blank line between methods (1 blank line)
-- Module comment as first line: `# path/to/file.py`
-- Mixed quotes allowed; no strict preference
+## Testing Conventions
 
-### Naming
-- Classes: `PascalCase` (e.g., `BabyAgentV2`, `EpisodicMemory`)
-- Functions/methods: `snake_case` (e.g., `update_internal_state`)
-- Variables/attributes: `snake_case` (e.g., `q_table`, `fov_radius`)
-- Constants: `UPPER_SNAKE_CASE` (e.g., `WINDOW_WIDTH`, `AGENT_METABOLISM`)
-- Private methods: leading underscore (e.g., `_calculate_reward`)
-
-### Types
-- Type hints used in `cognition/` and `baby_agent_v2.py`; older code is untyped
-- Import from `typing`: `Dict, List, Tuple, Optional, Any, Set`
-- Use `@dataclass` for simple data containers (see `MemoryEvent`)
-- New code should include type hints in method signatures
-
-### Docstrings
-- Spanish language, triple-quoted `"""..."""`
-- One-liner describing purpose (class or method)
-- No parameter/return documentation currently; keep it brief
-- All comments in Spanish
-
-### Error Handling
-- No custom exceptions; use `ValueError` for explicit validation
-- Guard clauses returning `False`/`None` preferred over raising
-- Use `.get(key, default)` for safe dict access
-- `try/except KeyboardInterrupt` only at top-level entry point
-- No `logging` module — use `print()` for diagnostics
-
-### Testing
-- Framework: `unittest` (stdlib), no pytest dependency required
-- Test class: `TestCognitiveSystems(unittest.TestCase)`
-- No `setUp`/`tearDown`; each test creates its own objects
+- `unittest` framework (stdlib), no pytest dependency
+- Each test file creates its own objects (no setUp/tearDown in most suites)
 - Assertions: `assertEqual`, `assertIn`, `assertGreater`, `assertLessEqual`, `assertIsNotNone`
-- Tests in `tests/` use `sys.path.append()` to add project root
-- Ad-hoc tests at root level use `sys.modules` monkey-patching for pygame
+- `sys.path.insert(0, ...)` at top of each test file to add project root
+- Tests with Pygame dependency use `sys.modules` monkey-patching
 
 ## Key Notes
-- Entry point: `main_v2.py` (Phase 2); `__main__.py` is empty
-- No linter/formatter config (no ruff, flake8, black, pyproject.toml)
-- No `.gitignore` — simulation JSON logs accumulate in project root
-- Legacy code in `legacys/` and `agents/legacy/` — do not modify
-- Phase 3 (imitation learning, emotions, developmental stages) is planned but not implemented
+
+- **Entry point**: `main_v3.py` (Phase 3+4). `main_v2.py` is in `legacys/`. `__main__.py` is empty.
+- **Web dashboard** starts automatically on `main_v3.py` run (Flask, in `ui/dashboard/`). Browser auto-opens.
+- **Population config**: Default 1 baby + 1 caregiver + 1 peer + 1 stranger (`main_v3.py:451`).
+- **Logging**: JSON logs saved to `logs/` dir. Brain state persisted via `baby.save_state()` / `load_state()`.
+- **Legacy code**: `legacys/` and `agents/legacy/` — do not modify.
+- **Roadmaps**: `ROADMAP.md` and `ROADMAP_PHASE4.md` track progress. Phase 5 is in progress.
+- **`.gitignore`** exists — logs, cache, venv, IDE dirs, and agent-instruction files are ignored.

@@ -9,11 +9,18 @@ incluyendo BabyAgentV3 con sistemas cognitivos completos:
            Theory of Mind (beliefs, desires, knowledge, false belief, perspective)
 """
 
+import logging
 import pygame
 import sys
 import time
 import json
 from datetime import datetime
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+    datefmt='%H:%M:%S'
+)
 
 from core.config import Config
 from core.constants import ObjectType, SocialEventType
@@ -62,7 +69,7 @@ class CognitiveLogger:
 class NeuroBabySimulatorV3:
     """Simulador Phase 3: multi-agente con sistemas sociales."""
 
-    def __init__(self, population_config=None):
+    def __init__(self, population_config=None, load_brain=None):
         self.config = Config()
 
         # Mundo
@@ -82,6 +89,14 @@ class NeuroBabySimulatorV3:
         self.baby = self.population_manager.get_main_baby()
         if self.baby is None:
             raise RuntimeError("No baby agent found in population")
+
+        # === OPCIÓN A: Cargar cerebro de un universo independiente ===
+        # Si se especifica --load_brain, el bebé adopta ese nombre para
+        # que load_state() busque los archivos correctos (.pkl/.json).
+        self.load_brain_name = load_brain
+        if load_brain:
+            self.baby.name = load_brain
+            print(f"[System] Cargando cerebro del universo: {load_brain}")
 
         # Vista con soporte multi-agente
         self.view = SimulationView(
@@ -159,7 +174,7 @@ class NeuroBabySimulatorV3:
                     removed = self.population_manager.remove_dead_agents()
                     if removed:
                         self.stats['agent_deaths'] += len(removed)
-                        print(f"[System] Removed agents: {removed}")
+                        logging.getLogger('Population').info(f"Removed agents: {removed}")
 
                 # Loggear estadisticas periodicas
                 if self.tick_count % 500 == 0 and self.tick_count > 0:
@@ -339,7 +354,7 @@ class NeuroBabySimulatorV3:
         if nearby:
             obj_to_remove = nearby[0]
             self.world.remove_object(obj_to_remove)
-            print(f"Removed object at {position}")
+            logging.getLogger('Simulation').info(f"Removed object at {position}")
 
     def _add_object_by_type(self, obj_type_str, position):
         """Anade un objeto al mundo."""
@@ -356,7 +371,7 @@ class NeuroBabySimulatorV3:
         if obj_type:
             self.world.add_object(obj_type, position)
             self.stats['objects_added'] += 1
-            print(f"Added {obj_type_str} at {position}")
+            logging.getLogger('Simulation').info(f"Added {obj_type_str} at {position}")
 
     def _reset_simulation(self):
         """Reinicia la simulacion."""
@@ -390,32 +405,34 @@ class NeuroBabySimulatorV3:
         self.stats['total_ticks'] = 0
         self.stats['agent_deaths'] = 0
 
-        print("Simulation reset complete!")
+        log = logging.getLogger('Simulation')
+        log.info("Simulation reset complete!")
 
     def _log_periodic_stats(self):
         """Loggear estadisticas periodicas."""
+        log = logging.getLogger('Simulation')
         pop_stats = self.population_manager.get_population_statistics()
         encounters = self.population_manager.get_social_encounters(radius=150)
 
-        print(f"\n=== Periodic Stats - Tick {self.tick_count} ===")
-        print(f"Population: {pop_stats['total_agents']} agents "
+        log.info(f"=== Periodic Stats - Tick {self.tick_count} ===")
+        log.info(f"Population: {pop_stats['total_agents']} agents "
               f"({', '.join(f'{r}:{c}' for r, c in pop_stats['by_role'].items())})")
-        print(f"Social encounters: {len(encounters)}")
+        log.info(f"Social encounters: {len(encounters)}")
 
         if self.baby and hasattr(self.baby, 'get_cognitive_statistics'):
             stats = self.baby.get_cognitive_statistics()
-            print(f"Baby: Age={stats['agent']['age']}, "
+            log.info(f"Baby: Age={stats['agent']['age']}, "
                   f"Hunger={stats['agent']['hunger']:.1f}, "
                   f"Energy={stats['agent']['energy']:.1f}")
             if 'social' in stats:
-                print(f"Social: {stats['social']}")
+                log.info(f"Social: {stats['social']}")
             if 'metacognition' in stats:
                 mc = stats['metacognition']
-                print(f"Metacognition: strategy={mc.get('current_strategy', 'N/A')}, "
+                log.info(f"Metacognition: strategy={mc.get('current_strategy', 'N/A')}, "
                       f"confidence={mc.get('confidence', {}).get('average_confidence', 0):.2f}")
             if 'theory_of_mind' in stats:
                 tom = stats['theory_of_mind']
-                print(f"Theory of Mind: beliefs={tom.get('beliefs', {}).get('total_attributed_beliefs', 0)}, "
+                log.info(f"Theory of Mind: beliefs={tom.get('beliefs', {}).get('total_attributed_beliefs', 0)}, "
                       f"knowledge={tom.get('knowledge', {}).get('total_facts_tracked', 0)}")
 
     def _save_final_logs(self):
@@ -442,10 +459,17 @@ class NeuroBabySimulatorV3:
         with open(filename, 'w') as f:
             json.dump(log_data, f, indent=2, default=str)
 
-        print(f"\nLogs saved to {filename}")
+        logging.getLogger('Simulation').info(f"Logs saved to {filename}")
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="NeuroBabySim — Simulador Cognitivo Multi-Agente")
+    parser.add_argument('--load_brain', type=str, default=None,
+                        help='Nombre del cerebro a cargar (ej: Baby-Sim0, Baby-Sim3). '
+                             'Generado por el ParallelRunner en modo headless.')
+    args = parser.parse_args()
+
     # Configuracion de poblacion por defecto
     pop_config = {
         'baby': 1,
@@ -454,10 +478,13 @@ if __name__ == "__main__":
         'stranger': 1,
     }
 
-    simulator = NeuroBabySimulatorV3(population_config=pop_config)
+    simulator = NeuroBabySimulatorV3(
+        population_config=pop_config,
+        load_brain=args.load_brain
+    )
     try:
         simulator.run()
     except KeyboardInterrupt:
-        print("\nSimulation interrupted by user")
+        logging.getLogger('Simulation').error("Simulation interrupted by user")
     finally:
         simulator._save_final_logs()

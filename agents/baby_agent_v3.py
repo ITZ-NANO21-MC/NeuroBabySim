@@ -1,10 +1,13 @@
 # agents/baby_agent_v3.py
 """BabyAgentV3: Hereda de V2, añade SocialSensor y foundation para desarrollo social."""
 
+import logging
 import random
 import numpy as np
 import time
 from typing import Dict, List, Tuple, Optional
+
+logger = logging.getLogger('BabyAgent')
 
 from core.config import Config
 from core.constants import ActionType, AgentState, ObjectType, SocialEventType
@@ -657,11 +660,11 @@ class BabyAgentV3(BabyAgentV2):
         if new_stage.value >= 1:  # Sensorimotor+
             self.cognitive_state['memory_enabled'] = True
             self.cognitive_state['learning_enabled'] = True
-            print(f"[Development] Episodic memory and Q-learning ENABLED")
+            logger.info(f"Episodic memory and Q-learning ENABLED")
 
         if new_stage.value >= 2:  # Preoperational+
             self.cognitive_state['social_enabled'] = True
-            print(f"[Development] Social systems and imitation ENABLED")
+            logger.info(f"Social systems and imitation ENABLED")
 
         # Log visual en consola
         print(f"\n{'='*60}")
@@ -738,7 +741,8 @@ class BabyAgentV3(BabyAgentV2):
     def save_state(self):
         """Guarda el estado completo del agente (JSON, Pickle, SQLite)."""
         from core.data_manager import DataManager
-        dm = DataManager(db_name=getattr(self, 'db_name', 'memory.db'))
+        save_dir = getattr(self, 'save_dir', 'saves')
+        dm = DataManager(save_dir=save_dir, db_name=getattr(self, 'db_name', 'memory.db'))
         
         state_dict = {
             'age': self.age,
@@ -763,7 +767,7 @@ class BabyAgentV3(BabyAgentV2):
                     m.tick = self.age - len(self.episodic_memory.memories) + i
             dm.save_episodic_events_batch(self.name, list(self.episodic_memory.memories))
             
-        print(f"[Persistence] Agente {self.name} guardado correctamente (Edad: {self.age}).")
+        logger.info(f"Agente {self.name} guardado correctamente (Edad: {self.age}).")
 
     def load_state(self) -> bool:
         """Carga el estado del agente desde el sistema de persistencia."""
@@ -771,7 +775,8 @@ class BabyAgentV3(BabyAgentV2):
         from cognition.social.developmental_stages import DevelopmentalStage
         import time
         
-        dm = DataManager(db_name=getattr(self, 'db_name', 'memory.db'))
+        save_dir = getattr(self, 'save_dir', 'saves')
+        dm = DataManager(save_dir=save_dir, db_name=getattr(self, 'db_name', 'memory.db'))
         state_dict = dm.load_state_json(self.name)
         if not state_dict:
             return False
@@ -817,5 +822,5 @@ class BabyAgentV3(BabyAgentV2):
                 ev.tick = e_dict['tick']
                 self.episodic_memory.memories.append(ev)
                 
-        print(f"[Persistence] Agente {self.name} cargado correctamente (Edad: {self.age}).")
+        logger.info(f"Agente {self.name} cargado correctamente (Edad: {self.age}).")
         return True

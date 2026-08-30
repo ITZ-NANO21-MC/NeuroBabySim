@@ -4,9 +4,26 @@
 
 - **Fase activa:** Fase 5 — Cerebro Cíclico V4.
 - **Módulo activo:** Motor Cíclico (integración sistema reactivo `0` + deliberativo `1`).
-- **Última acción:** Commit `18958e2` — eliminación de `instrucciones_gemini.md` (obsoletas). Antes: `c08c55f` (universos independientes y reporte de cerebros en runners), `ecc7f04` (versionar AGENTS.md + trackear utilidades).
-- **Siguiente acción:** Implementar el Motor Cíclico V4 (reemplazar `choose_action` reactivo en `main_v3.py`) siguiendo `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`.
+- **Última acción:** Commit `18958e2` — eliminación de `instrucciones_gemini.md` (obsoletas). Posteriormente: `ecc7f04` (versionar AGENTS.md), `c08c55f` (universos independientes en runners), `3f294a9` (contexto SDD).
+- **Siguiente acción:** Tarea 1.2 — Crear `cognition/learning/cyclic_engine.py` (Motor Cíclico `0` y `1`), siguiendo `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`.
 - **Bloqueos:** Ninguno conocido en diseño. (Dependencias numpy/etc. no instaladas en el entorno actual, impiden ejecutar scripts headless.)
+
+## Plan Fase 5 — Cerebro Cíclico V4 (Mes 1)
+
+Referencia: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
+
+| # | Tarea | Descripción | Estado |
+| :-- | :--- | :--- | :--- |
+| 1.1 | Estructura Base | `agents/cyclic_baby_agent.py` — clase `CyclicBabyAgent` (Potencial 0 + Energía 1), queda quieto | ✅ Completada (commit `d3a98c4`) |
+| 1.2 | Motor Cíclico `0` y `1` | Crear `cognition/learning/cyclic_engine.py` — unificar Potencial + Energía legible | ⬜ **Siguiente** |
+| 1.3 | Ecuación Activación `0+1` | Decisión = Potencial × Energía (perfeccionar `compute_activation`) | ⬜ Pendiente |
+| 1.4 | Disipación y Aprendizaje `1-1` | Actualización post-acción (reducir energía + aprender) | ⬜ Pendiente |
+
+**Desglose de la tarea 1.2 (Motor Cíclico):**
+1. Crear `cognition/learning/cyclic_engine.py` con la clase `CyclicEngine`.
+2. Exponer lectura del estado interno (Energía total ponderada) y del conocimiento previo (Potencial: Q-table + grafo semántico).
+3. Añadir tests (`tests/test_cyclic_engine.py`).
+4. Integrar el loop en `main_v3.py:236-240` (punto V4 PREPARATION).
 
 ## Referencia de Línea Base V3
 

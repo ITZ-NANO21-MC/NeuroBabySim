@@ -253,7 +253,10 @@ class TestPopulationManager(unittest.TestCase):
 class TestBabyAgentV3Social(unittest.TestCase):
 
     def setUp(self):
+        from cognition.social.developmental_stages import DevelopmentalStage, STAGE_CONFIGS
         self.baby = BabyAgentV3(100, 100, "TestBaby")
+        self.baby.development_tracker.current_stage = DevelopmentalStage.SENSORIMOTOR
+        self.baby.development_tracker.stage_config = STAGE_CONFIGS[DevelopmentalStage.SENSORIMOTOR]
         self.other1 = CaregiverAgent(120, 100, "TestCaregiver")
         self.other1._last_action_msg = "eat"
         self.other2 = PeerAgent(500, 500, "TestPeer")  # fuera de rango
@@ -616,9 +619,13 @@ class TestBabyAgentV3Imitation(unittest.TestCase):
     """Tests de integracion de imitacion en BabyAgentV3."""
 
     def setUp(self):
+        from cognition.social.developmental_stages import DevelopmentalStage, STAGE_CONFIGS
         self.baby = BabyAgentV3(100, 100, "TestBaby")
+        self.baby.development_tracker.current_stage = DevelopmentalStage.SENSORIMOTOR
+        self.baby.development_tracker.stage_config = STAGE_CONFIGS[DevelopmentalStage.SENSORIMOTOR]
         self.world = MockWorld()
         self.caregiver = CaregiverAgent(120, 100, "TestCaregiver")
+        self.caregiver._last_action = 'eat'
         self.caregiver._last_action_msg = 'eat'
 
     def test_imitation_learner_initialized(self):
@@ -790,7 +797,7 @@ class TestDevelopmentalStageTracker(unittest.TestCase):
     def test_milestone_progress_reflex(self):
         """Progreso del hito en etapa Reflex."""
         progress = self.tracker.get_milestone_progress()
-        self.assertEqual(progress['current_stage'], 'Reflex')
+        self.assertEqual(progress['current_stage'], 'REFLEX')
         self.assertEqual(progress['next_stage'], 'Sensorimotor')
         self.assertEqual(progress['current_value'], 0)
         self.assertEqual(progress['target_value'], 10)
@@ -807,9 +814,9 @@ class TestDevelopmentalStageTracker(unittest.TestCase):
         for _ in range(10):
             self.tracker.record_eat_success()
         self.tracker.check_milestones(100)
-
+        
         progress = self.tracker.get_milestone_progress()
-        self.assertEqual(progress['current_stage'], 'Sensorimotor')
+        self.assertEqual(progress['current_stage'], 'SENSORIMOTOR')
         self.assertEqual(progress['next_stage'], 'Preoperational')
         self.assertEqual(progress['target_value'], 5)
 

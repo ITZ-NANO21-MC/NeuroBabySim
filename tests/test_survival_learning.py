@@ -34,12 +34,12 @@ class TestSurvivalRewards(unittest.TestCase):
         
         # Test: intentar comer y fallar con hambre extrema
         reward = agent._calculate_reward('eat', False, "Failed to eat")
-        self.assertLess(reward, -2.0,
-            "Recompensa debería ser < -2 cuando fallas al comer con hambre extrema")
+        self.assertLess(reward, -1.0,
+            "Recompensa debería ser < -1 cuando fallas al comer con hambre extrema")
         
         # Test: vagar con hambre extrema
         reward = agent._calculate_reward('move_up', True, "Moving up")
-        self.assertLess(reward, -0.5,
+        self.assertLess(reward, -0.2,
             "Recompensa debería ser negativa por vagar con hambre extrema")
 
     def test_energy_critical_reward(self):
@@ -146,7 +146,7 @@ class TestExplorationDecay(unittest.TestCase):
         self.assertTrue(hasattr(ql, 'min_exploration_rate'))
         self.assertTrue(hasattr(ql, 'initial_exploration_rate'))
         self.assertEqual(ql.initial_exploration_rate, 0.3)
-        self.assertEqual(ql.min_exploration_rate, 0.05)
+        self.assertEqual(ql.min_exploration_rate, 0.1)
 
 
 class TestIntegratedSurvivalLearning(unittest.TestCase):

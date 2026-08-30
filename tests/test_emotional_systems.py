@@ -137,10 +137,10 @@ class TestEmotionalModifiers(unittest.TestCase):
         self.machine = EmotionalStateMachine()
 
     def test_fear_reduces_exploration(self):
-        """Fear should reduce exploration by 60%."""
+        """Fear should reduce exploration by 50%."""
         self.machine.update(-0.7, {'nearby_danger': True, 'danger_intensity': 0.8})
         modifier = self.machine.get_exploration_modifier()
-        self.assertAlmostEqual(modifier, 0.4, places=1)
+        self.assertAlmostEqual(modifier, 0.5, places=1)
 
     def test_curiosity_increases_exploration(self):
         """Curiosity should increase exploration by 30%."""

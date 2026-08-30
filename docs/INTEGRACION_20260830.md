@@ -13,6 +13,7 @@ Motor Cíclico para el Cerebro V4 (`0 + 1 = 1 - 1`). Expone el estado interno de
 | Archivo | Acción |
 | :--- | :--- |
 | `cognition/learning/cyclic_engine.py` | **Creado** (nuevo módulo) |
+| `tests/test_cyclic_engine.py` | **Creado** (suite de pruebas, Tarea 1.2 paso 4) |
 
 ## Análisis del código
 
@@ -31,22 +32,33 @@ El código fuente original tenía 2 errores de sintaxis en `__repr__` (comillas 
 - `summary["q_table_size"]` → `summary['q_table_size']`
 - `summary["semantic_nodes"]` → `summary['semantic_nodes']`
 
+## Definición de pruebas
+
+`tests/test_cyclic_engine.py` (clase `TestCyclicEngine`, 7 tests) verifica el motor con un `DummyAgent` ficticio que simula la interfaz de `CyclicBabyAgent`:
+- `total_energy()` = 1.47.
+- `energy_breakdown()` ponderado.
+- `potential()` para pares existentes e inexistentes.
+- `potential_summary()` (2 estados, 3 acciones, 2 nodos).
+- Validación `ValueError` con agente inválido.
+- `__repr__()` correcto.
+
 ## Validación
 
 - **`python3 -m py_compile`:** ✅ sintaxis correcta.
-- **Validación funcional** (con `networkx` falsificado por inyección en `sys.modules`, patrón usado en los tests del proyecto):
-  - `total_energy()` = 1.47 ✅
-  - `energy_breakdown()` ponderado correcto ✅
-  - `potential()` = 0.8 (existente) / 0.0 (inexistente) ✅
-  - `potential_summary()` ✅
-  - `__repr__()` correcto ✅
+- **Tests (`/home/nano/Documentos/dev-env/bin/python -m unittest discover -s tests -p "test_cyclic_engine.py" -v`):** ✅ **7/7 tests OK** con dependencias reales (`networkx` 3.6.1).
+
+## Nota sobre ejecución de tests en este entorno
+
+Existe una **colisión de namespace** conocida: el venv `/home/nano/Documentos/dev-env` tiene un paquete de terceros llamado `tests` en `site-packages` que interfiere con `python -m unittest tests/...`. Este problema ya está documentado en `run_tests.sh` ("usamos `python3 -m pytest tests/` para evitar colisiones de namespace"). Soluciones:
+- Ejecutar con `unittest discover`: `python -m unittest discover -s tests -p "test_cyclic_engine.py" -v`.
+- O usar `pytest tests/` (como hace `run_tests.sh`).
 
 ## Dependencias / Entorno
 
-`networkx` **no está instalado** en el entorno actual (es dependencia en `requirements.txt`). Para usar el módulo se debe instalar: `pip install -r requirements.txt`.
+Se requiere el entorno `/home/nano/Documentos/dev-env` (Python 3.12.3), que tiene instalados `networkx` 3.6.1 y `numpy` 2.4.3. `networkx` está disponible en el venv (no se requiere instalación adicional).
 
 ## Próximos pasos
 
-1. Instalar dependencias.
-2. Añadir `tests/test_cyclic_engine.py` (Tarea 1.2, paso 4 de `tareas_opencode.md`).
+1. ~~Instalar dependencias~~ — `networkx` ya disponible en el venv.
+2. ~~Añadir `tests/test_cyclic_engine.py`~~ — ✅ completado (paso 4).
 3. Integrar el loop en `main_v3.py:236-240` (Tarea 1.2, paso 5).

@@ -28,6 +28,7 @@ from world.environment import World
 from agents.population_manager import AgentPopulationManager
 from agents.baby_agent_v3 import BabyAgentV3
 from ui.simulation_view import SimulationView
+from cognition.learning.cyclic_engine import CyclicEngine
 
 
 class CognitiveLogger:
@@ -97,6 +98,16 @@ class NeuroBabySimulatorV3:
         if load_brain:
             self.baby.name = load_brain
             print(f"[System] Cargando cerebro del universo: {load_brain}")
+
+        # --- V4 PREPARATION: Motor Cíclico ---
+        self.cyclic_engine = None
+        if hasattr(self.baby, "energy") and hasattr(self.baby, "q_table"):
+            try:
+                self.cyclic_engine = CyclicEngine(self.baby)
+                print("[System] Motor Cíclico V4 inicializado correctamente.")
+            except ValueError as e:
+                print(f"[System] Error al inicializar Motor Cíclico: {e}")
+                self.cyclic_engine = None
 
         # Vista con soporte multi-agente
         self.view = SimulationView(
@@ -233,11 +244,22 @@ class NeuroBabySimulatorV3:
             perception = agent.perceive(world_objects, other_agents)
 
             # Decision
-            # --- V4 PREPARATION ---
-            # Aquí se reemplazará la llamada directa a 'choose_action'
-            # por la invocación del nuevo 'Motor Cíclico' (Cyclic Engine).
+            # --- V4 PREPARATION: Motor Cíclico ---
+            if agent is self.baby and self.cyclic_engine is not None:
+                # Exponer estado interno (diagnóstico)
+                if self.tick_count % 100 == 0:
+                    summary = self.cyclic_engine.potential_summary()
+                    print(f"[V4] Tick {self.tick_count}: "
+                          f"Energía Total={self.cyclic_engine.total_energy():.3f}, "
+                          f"Q-estados={summary['q_table_size']}, "
+                          f"Nodos semánticos={summary['semantic_nodes']}")
+
+                # Por ahora usamos la decisión original (V3) mientras se implementan
+                # las tareas 1.3 y 1.4. El motor ya está exponiendo el estado interno.
+                result = agent.choose_action(perception)
+            else:
+                result = agent.choose_action(perception)
             # ----------------------
-            result = agent.choose_action(perception)
             # V2/V3 choose_action returns (action_str, decision_info); others return str
             if isinstance(result, tuple):
                 action = result[0]

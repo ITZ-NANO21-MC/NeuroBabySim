@@ -14,6 +14,7 @@ Motor Cíclico para el Cerebro V4 (`0 + 1 = 1 - 1`). Expone el estado interno de
 | :--- | :--- |
 | `cognition/learning/cyclic_engine.py` | **Creado** (nuevo módulo) |
 | `tests/test_cyclic_engine.py` | **Creado** (suite de pruebas, Tarea 1.2 paso 4) |
+| `main_v3.py` | **Modificado** (integración del Motor Cíclico, Tarea 1.2 paso 5) |
 
 ## Análisis del código
 
@@ -42,10 +43,25 @@ El código fuente original tenía 2 errores de sintaxis en `__repr__` (comillas 
 - Validación `ValueError` con agente inválido.
 - `__repr__()` correcto.
 
+## Integración en `main_v3.py` (Tarea 1.2 paso 5)
+
+Tres zonas modificadas:
+1. **Import** (línea 31): `from cognition.learning.cyclic_engine import CyclicEngine`.
+2. **Inicialización en `__init__`** (líneas 102-110): creación de `self.cyclic_engine` tras `self.baby`, sólo si el bebé tiene `energy` y `q_table`; maneja el `ValueError` y deja el motor en `None` si falla.
+3. **Bucle `_update_all_agents()`** (líneas 247-259): para el bebé protagonista con motor activo, imprime diagnóstico del estado interno cada 100 ticks (Energía total, Q-estados, nodos semánticos) y continúa usando la decisión V3 (`choose_action`) mientras no se implementen las tareas 1.3 y 1.4.
+
+**Comportamiento preservado:** en ambos caminos (`if`/`else`) se invoca `agent.choose_action(perception)`, por lo que la lógica de decisión V3 se mantiene intacta; el `CyclicEngine` sólo expone el estado interno en esta fase.
+
+## Correcciones aplicadas al escribir
+
+- `__repr__` (módulo): 2 errores de comillas dobles anidadas en f-strings corregidos a comillas simples.
+- Bloque `main_v3.py`: `summary["q_table_size"]` y `summary["semantic_nodes"]` dentro de f-strings con comillas dobles → corregidos a comillas simples (`SyntaxError` evitado).
+
 ## Validación
 
 - **`python3 -m py_compile`:** ✅ sintaxis correcta.
 - **Tests (`/home/nano/Documentos/dev-env/bin/python -m unittest discover -s tests -p "test_cyclic_engine.py" -v`):** ✅ **7/7 tests OK** con dependencias reales (`networkx` 3.6.1).
+- **`main_v3.py`:** ✅ `py_compile` OK; `CyclicEngine` importa correctamente.
 
 ## Nota sobre ejecución de tests en este entorno
 
@@ -61,4 +77,6 @@ Se requiere el entorno `/home/nano/Documentos/dev-env` (Python 3.12.3), que tien
 
 1. ~~Instalar dependencias~~ — `networkx` ya disponible en el venv.
 2. ~~Añadir `tests/test_cyclic_engine.py`~~ — ✅ completado (paso 4).
-3. Integrar el loop en `main_v3.py:236-240` (Tarea 1.2, paso 5).
+3. ~~Integrar el loop en `main_v3.py:236-240`~~ — ✅ completado (paso 5).
+4. **Tarea 1.3:** implementar la ecuación de activación `0+1` (decisión = Potencial × Energía) en `compute_activation`.
+5. **Tarea 1.4:** implementar disipación y aprendizaje `1-1` en `dissipate`.

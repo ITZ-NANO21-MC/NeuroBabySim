@@ -42,9 +42,16 @@ class HeadlessSimulator:
         if self.baby is None:
             raise RuntimeError("No baby agent found in population")
             
-        # Inyectar el nombre de la base de datos a todos los agentes para persistencia segura
+        # === OPCIÓN A: Universos Independientes ===
+        # Cada bebé recibe un nombre único basado en sim_id para que
+        # sus archivos de cerebro (.pkl/.json) no colisionen entre procesos.
+        self.baby_universe_name = f"Baby-Sim{self.sim_id}"
+        self.baby.name = self.baby_universe_name
+        
+        # Inyectar el nombre de la base de datos y carpeta a todos los agentes para persistencia segura
         for agent in self.population_manager.agents:
             agent.db_name = self.db_name
+            agent.save_dir = self.save_dir
             
         self.active_signals = []
         self.tick_count = 0
@@ -133,11 +140,16 @@ class HeadlessSimulator:
             self.baby.save_state()
             
         self.stats['simulation_time'] = time.time() - start_time
-        print(f"[Sim {self.sim_id}] Finalizada en {self.stats['simulation_time']:.2f}s.")
+        print(f"[Sim {self.sim_id}] Finalizada en {self.stats['simulation_time']:.2f}s. Cerebro: {self.baby_universe_name}")
         
         return {
             'sim_id': self.sim_id,
+            'baby_name': self.baby_universe_name,
             'db_name': self.db_name,
+            'brain_files': {
+                'pkl': f"{self.baby_universe_name}_brain.pkl",
+                'json': f"{self.baby_universe_name}_state.json",
+            },
             'stats': self.stats,
             'final_age': self.baby.age,
             'final_hunger': self.baby.hunger,

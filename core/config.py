@@ -47,7 +47,7 @@ class Config:
     FONT_SIZE_LARGE = 24
     
     # Tiempo
-    DAY_LENGTH = 10000  # Ticks para un día completo
+    DAY_LENGTH = 5000  # Ticks para un día completo
     DAY_COLOR = (200, 230, 255)
     NIGHT_COLOR = (30, 30, 60)
     

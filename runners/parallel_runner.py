@@ -34,6 +34,7 @@ class ParallelSimulationRunner:
             
         print("\n=== Consolidando Bases de Datos Temporales ===")
         self._consolidate_databases(results)
+        self._print_brain_report(results)
         return results
 
     def _consolidate_databases(self, results):
@@ -78,6 +79,37 @@ class ParallelSimulationRunner:
                 
         conn_main.close()
         print(f"Todas las simulaciones se han guardado exitosamente en '{main_db}'.")
+
+    def _print_brain_report(self, results):
+        """Imprime un reporte clasificatorio de los cerebros generados (Universos Independientes)."""
+        print("\n" + "=" * 70)
+        print("🧠  REPORTE DE CEREBROS GENERADOS (Universos Independientes)")
+        print("=" * 70)
+        print(f"{'Universo':<20} {'Estado':<10} {'Edad':<10} {'Hambre':<10} {'Tiempo':<10} {'Archivos'}")
+        print("-" * 70)
+        
+        # Ordenar por edad (mayor edad = sobrevivió más)
+        sorted_results = sorted(results, key=lambda r: r['final_age'], reverse=True)
+        
+        for i, res in enumerate(sorted_results):
+            marker = " 🏆" if i == 0 else ""
+            baby_name = res.get('baby_name', f"Baby-Sim{res['sim_id']}")
+            pkl_file = res.get('brain_files', {}).get('pkl', 'N/A')
+            
+            print(f"{baby_name:<20} {res['final_state']:<10} {res['final_age']:<10} "
+                  f"{res['final_hunger']:<10.1f} {res['stats']['simulation_time']:<10.2f} "
+                  f"{pkl_file}{marker}")
+        
+        best = sorted_results[0]
+        best_name = best.get('baby_name', f"Baby-Sim{best['sim_id']}")
+        
+        print("-" * 70)
+        print(f"\n🏆 MEJOR CEREBRO: {best_name} (Edad: {best['final_age']}, Estado: {best['final_state']})")
+        print(f"   Para cargar este cerebro en modo gráfico:")
+        print(f"   python3 main_v3.py --load_brain {best_name}")
+        print("=" * 70)
+        
+        return best_name
         
 if __name__ == "__main__":
     runner = ParallelSimulationRunner()
@@ -87,4 +119,6 @@ if __name__ == "__main__":
     
     print("\n=== Resultados Resumidos ===")
     for r in results:
-        print(f"Sim {r['sim_id']}: Estado={r['final_state']}, Edad={r['final_age']}, Tiempo={r['stats']['simulation_time']:.2f}s")
+        baby_name = r.get('baby_name', f"Baby-Sim{r['sim_id']}")
+        print(f"Sim {r['sim_id']}: Bebé={baby_name}, Estado={r['final_state']}, Edad={r['final_age']}, Tiempo={r['stats']['simulation_time']:.2f}s")
+

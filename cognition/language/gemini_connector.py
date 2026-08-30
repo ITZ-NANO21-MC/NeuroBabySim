@@ -3,16 +3,27 @@
 import json
 import threading
 import requests
+import time
 
 class GeminiCaregiverConnector:
     """Conector asincrono para la API de Gemini (Free Tier) para la generacion de lenguaje."""
 
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self.endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.api_key}"
+        # Usamos gemini-flash-latest ya que 1.5 fue deprecado en tu API
+        self.endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={self.api_key}"
+        self.last_request_time = 0
+        self.cooldown_seconds = 6.0  # Limitar a ~10 requests por minuto (limite gratuito es 15 RPM)
 
     def request_speech_async(self, context_str: str, callback):
         """Hace la petición a Gemini en un hilo separado para no bloquear la simulación."""
+        current_time = time.time()
+        # Prevenir el error 429 Too Many Requests (Rate limit)
+        if current_time - self.last_request_time < self.cooldown_seconds:
+            return # Estamos en cooldown, no hacer spam a la API
+            
+        self.last_request_time = current_time
+        
         thread = threading.Thread(target=self._request_speech_sync, args=(context_str, callback))
         thread.daemon = True
         thread.start()
@@ -51,7 +62,13 @@ class GeminiCaregiverConnector:
             else:
                 callback("Toma, bebe") # Fallback
                 
+        except requests.exceptions.HTTPError as e:
+            try:
+                error_msg = e.response.json()
+            except:
+                error_msg = e.response.text
+            print(f"[Gemini Error] Falló HTTP {e.response.status_code}: {error_msg}")
+            callback("Toma, bebe")
         except Exception as e:
             print(f"[Gemini Error] Falló la petición a la API: {e}")
-            # Fallback seguro en caso de error (sin internet, rate limit, etc.)
             callback("Toma, bebe")

@@ -30,6 +30,5 @@ saves/
 Thumbs.db
 
 # Documentation and temporary exports to ignore
-AGENTS.md
 QWEN.md
 qwen-code-export-*.md

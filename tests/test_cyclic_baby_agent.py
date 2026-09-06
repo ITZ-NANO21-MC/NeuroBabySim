@@ -114,5 +114,26 @@ class TestPerceive(unittest.TestCase):
         self.assertEqual(len(agent.current_state), 3)
 
 
+class TestSelectAction(unittest.TestCase):
+    """Tests de select_action (decide usando la activación)."""
+
+    def test_action_in_possible_set(self):
+        agent = CyclicBabyAgent()
+        actions = ["eat", "move_up", "move_left"]
+        chosen = agent.select_action(actions)
+        self.assertIn(chosen, actions)
+
+    def test_prefers_highest_activation_when_deterministic(self):
+        agent = CyclicBabyAgent()
+        # Quitar caos: curiosidad 0 anula el umbral de exploración
+        agent.energy["curiosity"] = 0.0
+        agent.current_state = (1, 1, 0)  # hambre alta, fatiga alta
+        agent.q_table[(1, 1, 0)]["eat"] = 10.0
+        agent.q_table[(1, 1, 0)]["move_up"] = 0.1
+        # Repetir 20 veces: con curiosidad 0 nunca habrá caos
+        for _ in range(20):
+            self.assertEqual(agent.select_action(["eat", "move_up"]), "eat")
+
+
 if __name__ == "__main__":
     unittest.main()

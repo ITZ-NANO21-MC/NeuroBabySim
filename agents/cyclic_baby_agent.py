@@ -75,20 +75,26 @@ class CyclicBabyAgent:
 
     def compute_activation(self, possible_actions):
         """
-        EL CICLO (0 + 1): 
-        Multiplicamos el Potencial (lo que sabe que puede hacer) 
+        EL CICLO (0 + 1):
+        Multiplicamos el Potencial (lo que sabe que puede hacer)
         por la Energía (lo que necesita hacer).
         """
+        if not possible_actions:
+            return {}
+        if self.current_state is None:
+            self.current_state = self.derive_state()
+
         activation = {}
-        total_energy = sum(self.energy[k] * self.energy_weights[k] for k in self.energy)
-        
+        energy_total = self.cyclic_engine.total_energy()
         for act in possible_actions:
-            # Cuánto vale esta acción según su experiencia pasada (0)
-            potential_val = self.q_table[self.current_state][act] if self.current_state else 0.1
-            
+            # Potencial conocido desde la Q-table (0)
+            potential_val = self.cyclic_engine.potential(self.current_state, act)
+            if potential_val == 0.0:
+                # Acción nunca probada: default bajo, amplificado por curiosidad
+                potential_val = 0.1 * (1 + self.energy.get("curiosity", 0.0))
             # La activación es el Potencial impulsado por la Energía Total
-            activation[act] = potential_val * total_energy
-            
+            activation[act] = potential_val * energy_total
+
         return activation
 
     def select_action(self, possible_actions):

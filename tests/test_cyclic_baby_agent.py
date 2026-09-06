@@ -41,5 +41,41 @@ class TestDeriveState(unittest.TestCase):
         self.assertEqual(agent.derive_state(), (0, 0, 0))
 
 
+class TestComputeActivation(unittest.TestCase):
+    """Tests de compute_activation (potencial × energía)."""
+
+    def setUp(self):
+        self.agent = CyclicBabyAgent()
+        self.agent.current_state = (0, 0, 0)
+        # Potencial conocido: hambre baja, aprende que 'eat' vale 5.0
+        self.agent.q_table[(0, 0, 0)]["eat"] = 5.0
+        self.agent.q_table[(0, 0, 0)]["move_up"] = 2.0
+
+    def test_known_action_scales_with_total_energy(self):
+        acts = {"eat", "move_up", "sleep"}
+        activ = self.agent.compute_activation(acts)
+        expected = 5.0 * self.agent.cyclic_engine.total_energy()
+        self.assertAlmostEqual(activ["eat"], expected, places=5)
+
+    def test_unknown_action_default_with_curiosity(self):
+        # 'sleep' no está en la Q-table → default 0.1 * (1 + curiosidad)
+        activ = self.agent.compute_activation({"sleep", "eat"})
+        curiosity = self.agent.energy["curiosity"]
+        expected = 0.1 * (1 + curiosity) * self.agent.cyclic_engine.total_energy()
+        self.assertAlmostEqual(activ["sleep"], expected, places=5)
+
+    def test_empty_actions_returns_empty_dict(self):
+        self.assertEqual(self.agent.compute_activation([]), {})
+        self.assertEqual(self.agent.compute_activation(None), {})
+
+    def test_none_state_derives_before_read(self):
+        self.agent.current_state = None
+        activ = self.agent.compute_activation({"eat"})
+        # current_state None → derive_state() → hambre 0.5>=0.5=1, fatiga 0.3<0.5=0,
+        # curiosidad 0.8>=0.5=1 → (1, 0, 1)
+        self.assertEqual(self.agent.current_state, (1, 0, 1))
+        self.assertIn("eat", activ)
+
+
 if __name__ == "__main__":
     unittest.main()

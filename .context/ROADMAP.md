@@ -34,6 +34,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 | Fase 3 | ✅ Completada | Interacción social, desarrollo y evolución (multi-agente). |
 | Fase 4 | ✅ Completada | Plataforma de investigación cognitiva (metacog, ToM, lenguaje, experimentos, escalabilidad). |
 | Fase 5 | 🚧 En curso | Cerebro Cíclico V4 (`0+1=1-1`) con metaprogramación integrada — un solo agente. |
+| Fase 6 | 🔭 Futura | SynAI: asistente sobre la misma arquitectura — el agente vive en su mundo 2D/3D y actúa en el sistema real solo a petición. |
 
 ---
 
@@ -68,6 +69,55 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 - Línea base V3 registrada (referencia de comparación). ✅
 - Scaffolding V4 creado. ✅
 - Motor Cíclico (Tarea 1.2) implementado, probado (7/7) e integrado en `main_v3.py`. ✅
+
+---
+
+## Fase 6 (FUTURA) — SynAI: asistente sobre la misma arquitectura
+
+> **Solo se aborda tras completar la Fase 5.** Reutiliza la arquitectura del Cerebro Cíclico sin reescribirla: el **ciclo es el qué** (motor de decisión), la **metaprogramación es el cómo** (generación de comportamiento), y el **LLM es solo la interfaz de lenguaje**. Un único agente vive en su mundo (2D hoy, 3D mañana) y actúa sobre el sistema real del usuario únicamente cuando este lo pide.
+
+**Regla de oro:** el LLM traduce comandos del usuario a JSON (interfaz), **nunca decide**. Si decidiera, invalida la hipótesis del ciclo (el motor de decisión debe seguir siendo `0+1=1-1`).
+
+### Dualidad interior / exterior (un solo agente)
+
+| Fase | Dónde | Qué hace | Señal de recompensa |
+| :--- | :--- | :--- | :--- |
+| **Interior** | En su mundo 2D/3D | Ensaña, consolida, explora, se expresa — el mundo es su *casa*, nunca toca el sistema real del usuario | Intrínseca (curiosidad, utilidad de supervivencia) |
+| **Exterior** | Mientras ejecuta una petición del usuario | Actúa en el sistema real del usuario | `OutcomeProvider` (C1/C2/C3, ver abajo) |
+
+### Modelo de presencia del agente
+
+Durante una tarea del usuario, el agente **no desaparece**: se queda **inmóvil con un estado visual de "trabajando"** (indicador de actividad y progreso). Esto preserva la continuidad de su mapa mental y da feedback al usuario. Se modela en dos niveles desacoplados:
+
+1. **Presencia del agente** (independiente del render 2D/3D): modos `IDLE_2D` (explora/ensaya), `WORKING_DIGITAL` (tarea externa), `REORIENT` (retoma su rutina al terminar). Es un enum de estado (extiende `AgentState`).
+2. **Presentación visual** (sustituible): en Pygame se verá translúcido/halo; en 3D (futuro, Godot/Panda3D) una proyección holográfica — misma semántica, otro render. **Migrar a 3D es cambiar solo esta capa.**
+
+### Mundo ejecutable (estilo Minecraft)
+
+El mundo deja de ser solo espejo/tablero de ensayo: el agente puede **construir, ordenar y expresarse físicamente** en él (refugios, almacenes, hitos de navegación, marcado de territorio, decoración según estado emocional). Cada artefacto es **memoria externalizada y medible**: el ciclo evalúa su utilidad (`=` y `-`), no solo su novedad.
+
+- Se expresa con **primitivas de construcción** (`place_object`, `build_block`, `move_object`, etc.) — el mismo formato del catálogo de la Etapa 2, sin lógica nueva en el ciclo.
+- Límite honesto: *nunca* altera el sistema real del usuario; es el espacio personal de práctica y expresión del agente.
+- **Diferenciación científica:** "agente que explora/construye en un mundo tipo Minecraft con LLM" ya existe (Voyager, MineDojo, MineRL). La novedad de SynAI NO es el Minecraft-ness: es el **motor cíclico sin recompensa externa + metaprogramación con evaluación interna** en el mundo (validación de la Fase 5).
+
+### Fase exterior: el problema de la recompensa digital (OutcomeProvider)
+
+El dominio digital no tiene señal natural de recompensa como el mundo físico (hambre, energía). Se resuelve con un protocolo `OutcomeProvider` de **tres canales de recompensa externa**:
+
+- **C1 — Heurísticas deterministas:** reglas verificables y automáticas (resultado esperado vs. obtenido, invariantes del sistema).
+- **C2 — Confirmación explícita del usuario:** el usuario marca éxito/fracaso (la recompensa más fuerte).
+- **C3 — Feedback implícito + curiosidad intrínseca:** el agente persiste en aprender sin señal externa inmediata.
+
+Acompañantes:
+
+- **Cuerpo digital:** catálogo de primitivas digitales (leer/escribir/crear/modificar archivos, llamar APIs, etc.) — el "motor" de la fase exterior.
+- **Escalado:** apoyarse en grafo semántico + memoria episódica + embeddings, **no** en Q-table tabular cruda (no escala al dominio digital abierto).
+- **LLM-como-proponedor en metaprogramación:** propone secuencias candidatas de primitivas; la evaluación final y la decisión quedan **siempre en el ciclo**.
+
+### Primeros hitos sugeridos (cuando llegue el momento)
+1. Piloto de recompensa externa: un entorno digital mínimo con `OutcomeProvider` C1/C2.
+2. Fase interior mínima viable: **ensayo de secuencias en sandbox + consolidación ("sueño")** — la joya de la fase interior.
+3. Mundo ejecutable en 3D (Godot/Panda3D) y catálogo de primitivas de construcción.
 
 ---
 

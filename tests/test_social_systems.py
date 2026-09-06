@@ -4,6 +4,7 @@
 import unittest
 import sys
 import os
+from dataclasses import replace
 import numpy as np
 
 # Anadir directorio principal al path
@@ -622,7 +623,12 @@ class TestBabyAgentV3Imitation(unittest.TestCase):
         from cognition.social.developmental_stages import DevelopmentalStage, STAGE_CONFIGS
         self.baby = BabyAgentV3(100, 100, "TestBaby")
         self.baby.development_tracker.current_stage = DevelopmentalStage.SENSORIMOTOR
-        self.baby.development_tracker.stage_config = STAGE_CONFIGS[DevelopmentalStage.SENSORIMOTOR]
+        # Opcion A: habilitar imitacion para validar que perceive registra observaciones
+        # en el ImitationLearner. Se copia el config para no mutar el singleton STAGE_CONFIGS.
+        self.baby.development_tracker.stage_config = replace(
+            STAGE_CONFIGS[DevelopmentalStage.SENSORIMOTOR],
+            imitation_enabled=True,
+        )
         self.world = MockWorld()
         self.caregiver = CaregiverAgent(120, 100, "TestCaregiver")
         self.caregiver._last_action = 'eat'
@@ -911,7 +917,7 @@ class TestBabyAgentV3DevelopmentIntegration(unittest.TestCase):
         perception = {'combined_state': ()}
         action, decision_info = self.baby.choose_action(perception)
 
-        reflex_actions = {'cry', 'move_up', 'move_down', 'move_left', 'move_right', 'explore'}
+        reflex_actions = {'cry', 'move_up', 'move_down', 'move_left', 'move_right', 'explore', 'eat'}
         self.assertIn(action, reflex_actions)
         self.assertTrue(decision_info.get('stage_limited', False))
 

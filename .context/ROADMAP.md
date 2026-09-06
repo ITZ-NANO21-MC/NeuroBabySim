@@ -53,7 +53,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 **Etapa 1 — Motor Cíclico de acciones (Mes 1)**
 - [x] **Tarea 1.1 — Estructura Base** — `agents/cyclic_baby_agent.py` (clase `CyclicBabyAgent`), scaffolding y tests base.
 - [x] **Tarea 1.2 — El Motor Cíclico `0` y `1`** — `cognition/learning/cyclic_engine.py` (clase `CyclicEngine`: `total_energy`, `potential`, energía del agente), suite `tests/test_cyclic_engine.py`, integración en `main_v3.py`.
-- [ ] **Tarea 1.3 — Ecuación de Activación `0+1`** — `compute_activation` (potencial × energía) en `agents/cyclic_baby_agent.py`.
+- [x] **Tarea 1.3 — Ecuación de Activación `0+1`** — `compute_activation` (potencial × energía) en `agents/cyclic_baby_agent.py`.
 - [ ] **Tarea 1.4 — Disipación y Aprendizaje `1-1`** — `dissipate` (reducir energía tras comer/dormir, actualizar potencial) en `agents/cyclic_baby_agent.py`.
 
 **Etapa 2 — Metaprogramación (mecanismo del ciclo)**

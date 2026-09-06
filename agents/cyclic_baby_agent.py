@@ -1,6 +1,13 @@
 import random
 from collections import defaultdict
+from typing import Tuple
 import networkx as nx
+
+from cognition.learning.cyclic_engine import CyclicEngine
+
+PERCEPTION_ENERGY_DECAY = 0.01
+CURIOSITY_BOOST = 0.05
+NEARBY_DISTANCE = 5
 
 # --- FILOSOFÍA HECHA CÓDIGO ---
 # Este agente representa la teoría del ciclo 0+1 = 1-1.
@@ -42,6 +49,24 @@ class CyclicBabyAgent:
         }
         
         self.current_state = None
+        self.cyclic_engine = CyclicEngine(self)
+
+    def derive_state(self) -> Tuple[int, int, int]:
+        """Convierte la energía en una tupla de features binarizadas (umbral 0.5).
+
+        Returns:
+            Tupla (hambre_bin, fatiga_bin, curiosidad_bin): cada bit 1 si el
+            valor correspondiente de la energía es >= 0.5, 0 en caso contrario.
+            Si la energía está vacía o es None, devuelve (0, 0, 0).
+        """
+        if not self.energy:
+            return (0, 0, 0)
+        threshold = 0.5
+        return (
+            1 if self.energy.get("hunger", 0.0) >= threshold else 0,
+            1 if self.energy.get("fatigue", 0.0) >= threshold else 0,
+            1 if self.energy.get("curiosity", 0.0) >= threshold else 0,
+        )
 
     def perceive(self, world_state):
         """El agente observa el universo que lo rodea y actualiza su Energía."""

@@ -77,5 +77,42 @@ class TestComputeActivation(unittest.TestCase):
         self.assertIn("eat", activ)
 
 
+class TestPerceive(unittest.TestCase):
+    """Tests de perceive mínimo viable (actualiza energía y estado)."""
+
+    def test_none_world_state_is_noop(self):
+        agent = CyclicBabyAgent()
+        energy_before = dict(agent.energy)
+        agent.perceive(None)
+        self.assertEqual(agent.energy, energy_before)
+        self.assertIsNone(agent.current_state)
+
+    def test_apple_nearby_boosts_curiosity(self):
+        agent = CyclicBabyAgent()
+        agent.energy["curiosity"] = 0.2
+        agent.perceive([{"type": "apple", "distance": 3.0}])
+        self.assertAlmostEqual(agent.energy["curiosity"], 0.25, places=5)
+
+    def test_apple_far_no_boost(self):
+        agent = CyclicBabyAgent()
+        agent.energy["curiosity"] = 0.2
+        agent.perceive([{"type": "apple", "distance": 50.0}])
+        self.assertAlmostEqual(agent.energy["curiosity"], 0.2, places=5)
+
+    def test_hunger_fatigue_decay_and_state_set(self):
+        agent = CyclicBabyAgent()
+        hunger_before = agent.energy["hunger"]
+        fatigue_before = agent.energy["fatigue"]
+        agent.perceive([{"type": "water", "distance": 10.0}])
+        self.assertAlmostEqual(
+            agent.energy["hunger"], hunger_before + 0.01, places=5
+        )
+        self.assertAlmostEqual(
+            agent.energy["fatigue"], fatigue_before + 0.01, places=5
+        )
+        self.assertIsInstance(agent.current_state, tuple)
+        self.assertEqual(len(agent.current_state), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

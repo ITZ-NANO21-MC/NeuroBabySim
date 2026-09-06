@@ -69,9 +69,30 @@ class CyclicBabyAgent:
         )
 
     def perceive(self, world_state):
-        """El agente observa el universo que lo rodea y actualiza su Energía."""
-        # Aquí actualizaremos self.current_state y self.energy basados en el entorno.
-        pass
+        """El agente observa el universo que lo rodea y actualiza su Energía.
+
+        Mínimo viable de la Tarea 1.3:
+        - El hambre y la fatiga crecen lentamente con el tiempo (necesidad que aumenta).
+        - Si hay una manzana cerca, la curiosidad se eleva (el agente "nota" la comida).
+        - Al final se deriva y se guarda el estado actual binarizado.
+        """
+        if world_state is None:
+            return
+
+        # Decaimiento de necesidades básicas con el tiempo (cota superior 1.0)
+        self.energy["hunger"] = min(1.0, self.energy.get("hunger", 0.0) + PERCEPTION_ENERGY_DECAY)
+        self.energy["fatigue"] = min(1.0, self.energy.get("fatigue", 0.0) + PERCEPTION_ENERGY_DECAY)
+
+        # Curiosidad facial: comida cercana llama la atención
+        for obj in world_state:
+            if obj.get("type") == "apple" and obj.get("distance", float("inf")) <= NEARBY_DISTANCE:
+                self.energy["curiosity"] = min(
+                    1.0, self.energy.get("curiosity", 0.0) + CURIOSITY_BOOST
+                )
+                break
+
+        # Estado actual binarizado
+        self.current_state = self.derive_state()
 
     def compute_activation(self, possible_actions):
         """

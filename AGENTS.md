@@ -91,5 +91,5 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 - **Population config**: Default 1 baby + 1 caregiver + 1 peer + 1 stranger (`main_v3.py:451`).
 - **Logging**: JSON logs saved to `logs/` dir. Brain state persisted via `baby.save_state()` / `load_state()`.
 - **Legacy code**: `legacys/` and `agents/legacy/` — do not modify.
-- **Roadmaps**: `ROADMAP.md` and `ROADMAP_PHASE4.md` track progress. Phase 5 is in progress.
+- **Roadmap (única fuente de la verdad)**: `.context/ROADMAP.md` tracks progress. Files under `doc/` are historical/local references only — use them only when the roadmap cites them. Phase 5 is in progress.
 - **`.gitignore`** exists — logs, cache, venv, IDE dirs, and agent-instruction files are ignored.

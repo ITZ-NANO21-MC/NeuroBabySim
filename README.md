@@ -216,7 +216,7 @@ NeuroBabySim/
 ├── experiments/       # ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
 ├── test_scripts/      # 21 scripts headless y ad-hoc
 ├── tests/             # 7 suites unittest
-├── doc/               # Documentación técnica y roadmaps
+├── doc/               # Referencias históricas (la ruta única está en .context/ROADMAP.md)
 ├── logs/              # Logs JSON de simulación
 └── saves/             # Estados de cerebro persistidos
 ```
@@ -231,7 +231,7 @@ NeuroBabySim/
 - **Errores**: `ValueError` para validación, cláusulas de guardia, `print()` para logging
 - **Tests**: `unittest` (stdlib), sin pytest. Cada test crea sus propios objetos
 - **Legacy**: `legacys/` y `agents/legacy/` — no modificar
-- **Roadmaps**: `ROADMAP.md` (Fases 1-5) y `ROADMAP_PHASE4.md` (detalle Fase 4)
+- **Ruta de desarrollo**: `.context/ROADMAP.md` es la **única fuente de la verdad**. Los `.md` en `doc/` son referencias históricas/locales: consúltalos solo si el roadmap los cita.
 
 ---
 

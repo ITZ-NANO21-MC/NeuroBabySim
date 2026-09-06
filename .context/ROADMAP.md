@@ -91,6 +91,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 | Archivo | Contenido |
 | :--- | :--- |
 | `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md` | Detalle de tareas de la Etapa 1 (Mes 1). |
+| `doc/Sprint_agosto/NeuroBaby_V4_con_Metaprogramación.md` | Detalle de la Etapa 2 (metaprogramación como mecanismo del ciclo). |
 | `doc/Sprint_junio/ROADMAP_PHASE4.md` | Sprints 7–13 de la Fase 4 (cerrada). |
 | `doc/Sprint_junio/PLAN_DE_IMPLEMENTACION_10H_MES.md` | Cierre F4 + planificación mensual histórica. |
 | `doc/Sprint_junio/PLAN_PULIR_ANALIZAR_COMUNICAR.md` | Robustez/logging históricos. |

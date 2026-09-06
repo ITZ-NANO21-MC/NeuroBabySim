@@ -29,7 +29,7 @@ El proyecto **NeuroBabySim** ya está inicializado y adoptado bajo SDD (`/adopt`
 
 1. **Verificar contexto**:
    - `CONTEXT.md`: Stack, estructura y reglas.
-   - `ROADMAP.md`: Fases y módulos.
+   - `.context/ROADMAP.md`: Fases y módulos (**única fuente de la ruta**).
    - `STATE.md`: Estado actual y siguiente acción.
 
 2. **Repositorio Git**: rama `master`. Antes de cada commit usar Conventional Commits:

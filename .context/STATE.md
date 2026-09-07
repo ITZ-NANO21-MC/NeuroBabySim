@@ -40,7 +40,7 @@ Referencia: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
 
 ## Repositorio
 
-- **Rama:** `feature/tarea-1.3` (trabajo activo; `master` base).
+- **Rama:** `master` (Tarea 1.3 mergeada; siguiente trabajo en ramas `feature/tarea-x`).
 - **Remoto:** sin remoto configurado.
 - **Commits recientes:** `cf0c777` → `0e63436` → `92bc058` → `ce0a37d` → `18fdc37` → `5ca311d` (Tarea 1.3) → `d699341` → `f131483` → `87dc8d8` → `0a70533`.
 

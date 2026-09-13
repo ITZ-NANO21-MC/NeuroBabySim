@@ -69,7 +69,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 - Línea base V3 registrada (referencia de comparación). ✅
 - Scaffolding V4 creado. ✅
 - Motor Cíclico (Tarea 1.2) implementado, probado (7/7) e integrado en `main_v3.py`. ✅
-- Etapa 1 — Motor Cíclico de acciones completa: disipación (Tarea 1.3) y aprendizaje `1-1` (Tarea 1.4) implementados y probados en verde (suite completa: 254 tests, 0 fallos). ✅
+- Etapa 1 — Motor Cíclico de acciones completa: activación `0+1` (Tarea 1.3), disipación y aprendizaje `1-1` (Tarea 1.4) implementados y probados en verde (suite completa: 254 tests, 0 fallos). ✅
 
 ---
 

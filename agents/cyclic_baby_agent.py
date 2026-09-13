@@ -1,9 +1,10 @@
 import random
 from collections import defaultdict
-from typing import Tuple
+from typing import Optional, Tuple
 import networkx as nx
 
 from cognition.learning.cyclic_engine import CyclicEngine
+from cognition.learning.outcome import Outcome
 
 PERCEPTION_ENERGY_DECAY = 0.01
 CURIOSITY_BOOST = 0.05
@@ -130,7 +131,7 @@ class CyclicBabyAgent:
             
         return max(activ, key=activ.get)
 
-    def dissipate(self, action, outcome):
+    def dissipate(self, action: str, outcome: Optional[Outcome]) -> None:
         """
         EL RETORNO (1 - 1):
         La acción altera el entorno y disipa la energía (ej. comer baja el hambre).

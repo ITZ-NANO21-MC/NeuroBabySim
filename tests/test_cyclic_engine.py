@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from cognition.learning.cyclic_engine import CyclicEngine
+from cognition.learning.outcome import Outcome
 
 
 class DummyAgent:
@@ -92,6 +93,27 @@ class TestCyclicEngine(unittest.TestCase):
         self.assertIn("total_energy", rep)
         self.assertIn("q_states=2", rep)
         self.assertIn("semantic_nodes=2", rep)
+
+
+class TestOutcome(unittest.TestCase):
+    """Tests del dataclass Outcome (contrato de resultado de acción)."""
+
+    def test_default_values(self):
+        o = Outcome()
+        self.assertEqual(o.reward, 0.0)
+        self.assertIsNone(o.next_state)
+        self.assertEqual(o.surprise, 0.0)
+        self.assertEqual(o.prediction_error, 0.0)
+        self.assertEqual(o.novelty, 0.0)
+
+    def test_with_values(self):
+        o = Outcome(reward=1.5, next_state=(0, 0), surprise=0.3,
+                    prediction_error=0.75, novelty=1.0)
+        self.assertEqual(o.reward, 1.5)
+        self.assertEqual(o.next_state, (0, 0))
+        self.assertEqual(o.surprise, 0.3)
+        self.assertEqual(o.prediction_error, 0.75)
+        self.assertEqual(o.novelty, 1.0)
 
 
 if __name__ == "__main__":

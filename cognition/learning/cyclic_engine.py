@@ -11,6 +11,9 @@ from typing import Dict, Any, Tuple
 from collections import defaultdict
 import networkx as nx
 
+LEARNING_RATE_BASE = 0.1   # Tasa de aprendizaje base (modulada por error_arousal)
+DISCOUNT_FACTOR = 0.9      # Gamma: valor del potencial futuro
+
 
 class CyclicEngine:
     """
@@ -118,6 +121,56 @@ class CyclicEngine:
             "q_table_actions": q_actions,
             "semantic_nodes": semantic_nodes,
         }
+
+    def learn(self, state, action, outcome) -> float:
+        """Ejecuta el 1-1: actualiza el Potencial (Q-table y grafo semántico).
+
+        Recompensa interna = homeostasis + novedad, calculada con la energía
+        ya disipada por el agente. Usa Q-learning Bellman con gamma = 0.9 y
+        tasa de aprendizaje modulada por el error de predicción.
+
+        Args:
+            state: Tupla del estado en el que se decidió la acción.
+            action: Nombre de la acción ejecutada.
+            outcome: Instancia de Outcome con las señales del resultado.
+
+        Returns:
+            float: Recompensa interna (homeostasis + novedad) calculada,
+                   o 0.0 si state/action/outcome es None (no-op).
+        """
+        if state is None or action is None or outcome is None:
+            return 0.0
+
+        # 1. Recompensa: homeostasis negativa + novedad (energía ya disipada)
+        hunger = self.agent.energy.get("hunger", 0.0)
+        fatigue = self.agent.energy.get("fatigue", 0.0)
+        novelty = getattr(outcome, "novelty", 0.0)
+        reward = -(hunger + fatigue) + novelty
+
+        # 2. Tasa de aprendizaje modulada por el error de predicción
+        error_arousal = getattr(outcome, "prediction_error", 0.0)
+        learning_rate = LEARNING_RATE_BASE * (1 + error_arousal)
+
+        # 3. Valor Q previo (0.0 si la acción nunca se aprendió)
+        old_q = self.agent.q_table[state].get(action, 0.0)
+
+        # 4. Máximo Q del estado siguiente (0.0 si no disponible)
+        next_state = getattr(outcome, "next_state", None)
+        next_max = 0.0
+        if next_state is not None:
+            next_table = self.agent.q_table.get(next_state)
+            if next_table:
+                next_max = max(next_table.values())
+
+        # 5. Bellman: new_q = old_q + lr * (reward + gamma * next_max - old_q)
+        new_q = old_q + learning_rate * (reward + DISCOUNT_FACTOR * next_max - old_q)
+        self.agent.q_table[state][action] = new_q
+
+        # 6. Grafo semántico: asociar estado->acción con peso = max(0, reward)
+        self.agent.semantic_graph.add_edge(state, action, weight=max(0.0, reward))
+
+        # 7. La recompensa es lo que el agente registra en el episodio
+        return reward
 
     def __repr__(self) -> str:
         """Representación legible del motor."""

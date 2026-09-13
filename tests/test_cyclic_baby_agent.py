@@ -255,5 +255,44 @@ class TestExecuteAction(unittest.TestCase):
         self.assertEqual(second.novelty, 0.0)
 
 
+class TestRunTick(unittest.TestCase):
+    """Tests de run_tick (el latido completo del ciclo 0+1=1-1)."""
+
+    def test_tick_with_apple_runs_full_cycle_and_records_episode(self):
+        agent = CyclicBabyAgent()
+        outcome = agent.run_tick([{"type": "apple", "distance": 2.0}])
+        self.assertIsInstance(outcome, Outcome)
+        self.assertEqual(len(agent.episodic_buffer), 1)
+        self.assertIsNotNone(agent.semantic_graph)
+        self.assertTrue(agent.semantic_graph.has_node("apple"))
+
+    def test_tick_none_world_is_noop(self):
+        agent = CyclicBabyAgent()
+        energy_before = dict(agent.energy)
+        buffer_before = len(agent.episodic_buffer)
+        result = agent.run_tick(None)
+        self.assertIsNone(result)
+        self.assertEqual(agent.energy, energy_before)
+        self.assertEqual(len(agent.episodic_buffer), buffer_before)
+
+    def test_many_ticks_learn_into_q_table(self):
+        agent = CyclicBabyAgent()
+        # Mundo periódico: manzana cerca a ratos, resto lejos
+        for i in range(200):
+            if i % 10 == 0:
+                world = [{"type": "apple", "distance": 2.0}]
+            else:
+                world = [{"type": "apple", "distance": 50.0}]
+            agent.run_tick(world)
+        # Al menos un estado con al menos una acción se ha aprendido (estructura no vacía)
+        self.assertTrue(len(agent.q_table) > 0)
+        self.assertGreater(len(agent.episodic_buffer), 0)
+
+    def test_run_tick_returns_the_outcome_of_the_tick(self):
+        agent = CyclicBabyAgent()
+        outcome = agent.run_tick([{"type": "water", "distance": 3.0}])
+        self.assertIsInstance(outcome, Outcome)
+
+
 if __name__ == "__main__":
     unittest.main()

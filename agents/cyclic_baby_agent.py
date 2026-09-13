@@ -176,6 +176,34 @@ class CyclicBabyAgent:
 
         return outcome
 
+    def run_tick(self, world_state) -> Optional[Outcome]:
+        """EL LATIDO: ejecuta el ciclo completo 0+1=1-1 en un tick.
+
+        percibir → activar → decidir → ejecutar → disipar/aprender.
+        Devuelve el Outcome del tick, o None si el mundo es None/no hay acciones.
+        """
+        if world_state is None:
+            return None
+
+        # 1. Percibir: decaimiento de necesidades + curiosidad por comida cercana
+        self.perceive(world_state)
+
+        # 2. Activar el Potencial con la Energía
+        activation = self.compute_activation(AVAILABLE_ACTIONS)
+        if not activation:
+            return None
+
+        # 3. Decidir (con caos/libre albedrío basado en curiosidad)
+        action = self.select_action(AVAILABLE_ACTIONS)
+
+        # 4. Ejecutar: construir el Outcome desde el mundo percibido
+        outcome = self.execute_action(action, world_state)
+
+        # 5. Disipar + aprender: muta energía, Bellman, episodio
+        self.dissipate(action, outcome)
+
+        return outcome
+
     def dissipate(self, action: str, outcome: Optional[Outcome]) -> None:
         """
         EL RETORNO (1 - 1):

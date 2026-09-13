@@ -134,14 +134,35 @@ class CyclicBabyAgent:
         """
         EL RETORNO (1 - 1):
         La acción altera el entorno y disipa la energía (ej. comer baja el hambre).
-        El sistema aprende (el Potencial cambia) y vuelve a un nuevo estado de equilibrio (un nuevo 0).
+        El residuo se convierte en aprendizaje (el nuevo 0'): el motor actualiza
+        la Q-table y el grafo semántico, y el ciclo vuelve a un nuevo equilibrio.
         """
-        # 1. Disipar la energía basada en el resultado
+        # Guard clauses: sin acción o sin resultado no hay disipación que aplicar
+        if action is None or outcome is None:
+            return
+
+        # 1. Disipar la energía basada en la acción ejecutada
         if action == 'eat':
-            self.energy['hunger'] *= 0.5
+            self.energy['hunger'] = min(1.0, max(0.0, self.energy['hunger'] * 0.5))
         elif action == 'sleep':
-            self.energy['fatigue'] *= 0.2
-            
-        # 2. El residuo de la acción se convierte en aprendizaje (El nuevo 0)
-        # Aquí actualizaremos la q_table y el semantic_graph
-        pass
+            self.energy['fatigue'] = min(1.0, max(0.0, self.energy['fatigue'] * 0.2))
+
+        # 2. La sorpresa apaga la curiosidad; el error de predicción queda marcado
+        surprise = getattr(outcome, 'surprise', 0.0)
+        self.energy['curiosity'] = min(
+            1.0, max(0.0, self.energy.get('curiosity', 0.0) * (1 - 0.1 * surprise))
+        )
+        prediction_error = getattr(outcome, 'prediction_error', 0.0)
+        self.energy['error_arousal'] = min(1.0, max(0.0, prediction_error))
+
+        # 3. Estado en el que se decidió la acción (guard por si se llama aislado)
+        if self.current_state is None:
+            self.current_state = self.derive_state()
+
+        # 4. El motor ejecuta el aprendizaje: muta q_table + grafo semántico
+        reward = self.cyclic_engine.learn(self.current_state, action, outcome)
+
+        # 5. El residuo de la acción queda registrado como episodio (memoria)
+        self.episodic_buffer.append(
+            (self.current_state, action, reward, getattr(outcome, 'next_state', None))
+        )

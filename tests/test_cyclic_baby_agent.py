@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from agents.cyclic_baby_agent import CyclicBabyAgent
+from cognition.learning.outcome import Outcome
 
 
 class TestDeriveState(unittest.TestCase):
@@ -133,6 +134,63 @@ class TestSelectAction(unittest.TestCase):
         # Repetir 20 veces: con curiosidad 0 nunca habrá caos
         for _ in range(20):
             self.assertEqual(agent.select_action(["eat", "move_up"]), "eat")
+
+
+class TestDissipate(unittest.TestCase):
+    """Tests de dissipate (disipación de energía + aprendizaje, el 1-1)."""
+
+    def setUp(self):
+        self.agent = CyclicBabyAgent()
+        self.agent.energy["hunger"] = 0.8
+        self.agent.energy["fatigue"] = 0.5
+        self.agent.energy["curiosity"] = 0.6
+        self.agent.energy["error_arousal"] = 0.0
+        self.agent.current_state = (1, 0, 1)
+
+    def test_eat_reduces_hunger(self):
+        self.agent.dissipate("eat", Outcome())
+        self.assertAlmostEqual(self.agent.energy["hunger"], 0.4, places=3)
+
+    def test_sleep_reduces_fatigue(self):
+        self.agent.dissipate("sleep", Outcome())
+        self.assertAlmostEqual(self.agent.energy["fatigue"], 0.1, places=3)
+
+    def test_curiosity_drops_with_surprise(self):
+        self.agent.dissipate("move_up", Outcome(surprise=1.0))
+        self.assertAlmostEqual(self.agent.energy["curiosity"], 0.54, places=3)
+
+    def test_error_arousal_from_prediction_error(self):
+        self.agent.dissipate("move_up", Outcome(prediction_error=0.75))
+        self.assertEqual(self.agent.energy["error_arousal"], 0.75)
+
+    def test_dissipate_none_outcome_is_noop(self):
+        energy_before = dict(self.agent.energy)
+        buffer_before = len(self.agent.episodic_buffer)
+        self.agent.dissipate("eat", None)
+        self.assertEqual(self.agent.energy, energy_before)
+        self.assertEqual(len(self.agent.episodic_buffer), buffer_before)
+        self.assertEqual(self.agent.q_table[(1, 0, 1)].get("eat", 0.0), 0.0)
+
+    def test_dissipate_none_action_is_noop(self):
+        energy_before = dict(self.agent.energy)
+        self.agent.dissipate(None, Outcome())
+        self.assertEqual(self.agent.energy, energy_before)
+
+    def test_episodic_buffer_records(self):
+        self.agent.dissipate("eat", Outcome(next_state=(0, 0, 1), novelty=0.4))
+        self.assertEqual(len(self.agent.episodic_buffer), 1)
+        state, action, reward, next_state = self.agent.episodic_buffer[-1]
+        self.assertEqual(state, (1, 0, 1))
+        self.assertEqual(action, "eat")
+        # reward = -(hunger_disipada + fatigue) + novelty = -(0.4 + 0.5) + 0.4 = -0.5
+        self.assertAlmostEqual(reward, -0.5, places=3)
+        self.assertEqual(next_state, (0, 0, 1))
+
+    def test_learn_mutates_q_table_and_graph(self):
+        self.agent.dissipate("eat", Outcome(next_state=(0, 0, 1), novelty=0.4))
+        self.assertIn("eat", self.agent.q_table[(1, 0, 1)])
+        edge = self.agent.semantic_graph.get_edge_data((1, 0, 1), "eat")
+        self.assertIsNotNone(edge)
 
 
 if __name__ == "__main__":

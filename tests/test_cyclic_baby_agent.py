@@ -193,5 +193,67 @@ class TestDissipate(unittest.TestCase):
         self.assertIsNotNone(edge)
 
 
+class TestExecuteAction(unittest.TestCase):
+    """Tests de execute_action (construye el Outcome desde el mundo percibido)."""
+
+    def setUp(self):
+        self.agent = CyclicBabyAgent()
+        self.agent.energy["hunger"] = 0.8
+        self.agent.energy["fatigue"] = 0.5
+        self.agent.energy["curiosity"] = 0.6
+
+    def test_eat_outcome_next_state_reflects_hunger_halved(self):
+        # hunger 0.8 → simulado 0.4 → bit hambre 0; fatiga 0.5 → bit 1; curiosidad 0.6 → bit 1
+        outcome = self.agent.execute_action("eat", [])
+        self.assertEqual(outcome.next_state, (0, 1, 1))
+        # execute_action NO muta la energía real (dissipate lo hace)
+        self.assertEqual(self.agent.energy["hunger"], 0.8)
+
+    def test_sleep_outcome_next_state_reflects_fatigue_reduced(self):
+        # fatigue 0.5 → simulado 0.1 → bit fatiga 0; hambre 0.8 → bit 1; curiosidad 0.6 → bit 1
+        outcome = self.agent.execute_action("sleep", [])
+        self.assertEqual(outcome.next_state, (1, 0, 1))
+        self.assertEqual(self.agent.energy["fatigue"], 0.5)
+
+    def test_unknown_action_returns_default_outcome(self):
+        energy_before = dict(self.agent.energy)
+        outcome = self.agent.execute_action("dance", [])
+        self.assertIsInstance(outcome, Outcome)
+        self.assertEqual(outcome.reward, 0.0)
+        self.assertEqual(energy_before, self.agent.energy)
+
+    def test_move_with_novel_object_has_positive_novelty(self):
+        outcome = self.agent.execute_action(
+            "move_up", [{"type": "apple", "distance": 2.0}]
+        )
+        self.assertGreater(outcome.novelty, 0.0)
+        self.assertEqual(outcome.surprise, outcome.novelty * 0.5)
+        self.assertEqual(outcome.prediction_error, outcome.surprise)
+
+    def test_move_with_empty_world_has_zero_novelty(self):
+        outcome = self.agent.execute_action("move_up", [])
+        self.assertEqual(outcome.novelty, 0.0)
+        self.assertEqual(outcome.surprise, 0.0)
+        self.assertEqual(outcome.prediction_error, 0.0)
+
+    def test_execute_action_registers_perceived_objects_in_graph(self):
+        self.agent.execute_action(
+            "move_up", [{"type": "apple", "distance": 2.0},
+                        {"type": "water", "distance": 10.0}]
+        )
+        self.assertTrue(self.agent.semantic_graph.has_node("apple"))
+        self.assertTrue(self.agent.semantic_graph.has_node("water"))
+
+    def test_seen_object_is_not_novel_twice(self):
+        first = self.agent.execute_action(
+            "move_up", [{"type": "apple", "distance": 2.0}]
+        )
+        second = self.agent.execute_action(
+            "move_up", [{"type": "apple", "distance": 2.0}]
+        )
+        self.assertGreater(first.novelty, 0.0)
+        self.assertEqual(second.novelty, 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

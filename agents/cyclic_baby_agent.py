@@ -9,6 +9,7 @@ from cognition.learning.outcome import Outcome
 PERCEPTION_ENERGY_DECAY = 0.01
 CURIOSITY_BOOST = 0.05
 NEARBY_DISTANCE = 5
+AVAILABLE_ACTIONS = ("eat", "sleep", "move_up", "move_down", "move_left", "move_right")
 
 # --- FILOSOFÍA HECHA CÓDIGO ---
 # Este agente representa la teoría del ciclo 0+1 = 1-1.
@@ -130,6 +131,50 @@ class CyclicBabyAgent:
             return random.choice(possible_actions)
             
         return max(activ, key=activ.get)
+
+    def execute_action(self, action: str, world_state=None) -> Outcome:
+        """Construye el Outcome de una acción a partir del mundo percibido.
+
+        NO muta self.energy: disipa el efecto sobre una copia local para derivar
+        el next_state; la mutación real la aplica dissipate. Las señales
+        (novelty/surprise/prediction_error) salen del mundo percibido.
+        """
+        world_state = world_state or []
+        outcome = Outcome()
+
+        # Registrar objetos percibidos en el grafo semántico y medir novedad
+        novel_count = 0
+        total_count = 0
+        for obj in world_state:
+            obj_type = obj.get("type")
+            if not obj_type:
+                continue
+            total_count += 1
+            if not self.semantic_graph.has_node(obj_type):
+                self.semantic_graph.add_node(obj_type)
+                novel_count += 1
+
+        # Señales del mundo (solo en acciones de movimiento)
+        if action in ("move_up", "move_down", "move_left", "move_right"):
+            if total_count > 0:
+                outcome.novelty = novel_count / total_count
+                outcome.surprise = outcome.novelty * 0.5
+                outcome.prediction_error = outcome.surprise
+
+        # next_state: efecto simulado en copia local (sin mutar el agente)
+        sim_energy = dict(self.energy)
+        if action == "eat":
+            sim_energy["hunger"] = min(1.0, max(0.0, sim_energy.get("hunger", 0.0) * 0.5))
+        elif action == "sleep":
+            sim_energy["fatigue"] = min(1.0, max(0.0, sim_energy.get("fatigue", 0.0) * 0.2))
+        threshold = 0.5
+        outcome.next_state = (
+            1 if sim_energy.get("hunger", 0.0) >= threshold else 0,
+            1 if sim_energy.get("fatigue", 0.0) >= threshold else 0,
+            1 if sim_energy.get("curiosity", 0.0) >= threshold else 0,
+        )
+
+        return outcome
 
     def dissipate(self, action: str, outcome: Optional[Outcome]) -> None:
         """

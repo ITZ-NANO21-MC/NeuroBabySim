@@ -40,26 +40,26 @@ run_tick(world_state) -> Optional[Outcome]:
     return outcome
 ```
 
-`execute_action(action) -> Outcome` — única lógica nueva. Aplica el efecto sobre `self.energy` y construye las señales del `Outcome` a partir del mundo percibido.
+`execute_action(action, world_state) -> Outcome` — única lógica nueva. **No muta `self.energy`**: construye el `Outcome` a partir del mundo percibido y del efecto *simulado* de la acción (copia local). `dissipate` sigue siendo el único mutador real de energía (evita doble aplicación: `run_tick` encadena `execute_action → dissipate`, y ambos aplicarían el efecto).
 
 ## Semántica de `execute_action`
 
-**Firma:** `execute_action(self, action: str) -> Outcome`
+**Firma:** `execute_action(self, action: str, world_state=None) -> Outcome`
 
-**Efectos por acción** (idénticos a `dissipate`, ya probados):
+**Efecto simulado para `next_state`** (idéntico a `dissipate`, ya probado; sobre copia local, sin mutar el agente):
 
-| Acción | Efecto |
+| Acción | Efecto (sobre copia) |
 |--------|--------|
 | `eat` | `hunger` × 0.5 (cota [0,1]) |
 | `sleep` | `fatigue` × 0.2 (cota [0,1]) |
-| `move_*` | sin efecto directo; solo vía `dissipate` (curiosidad por surprise) |
+| `move_*` | sin efecto; `next_state` = estado actual |
 
 **Señales del Outcome (Enfoque 3 — mundo percibido, sin sistema de expectativas):**
 
 1. **`novelty`**: para `move_*` = proporción de objetos del mundo no conocidos (no en `semantic_graph`) sobre objetos totales (0.0–1.0). Para `eat`/`sleep` = 0.0. Con mundo vacío = 0.0.
 2. **`surprise`** = `novelty * 0.5` (techo 0.5 para no apagar la curiosidad de golpe vía `dissipate`).
 3. **`prediction_error`** = `surprise` (unificado; placeholder para Etapa 2).
-4. **`next_state`** = `derive_state()` tras aplicar el efecto.
+4. **`next_state`** = derivación del estado tras aplicar el efecto *simulado* (copia local; el agente real muta en `dissipate`).
 5. **`reward`** = 0.0 (sin uso; `learn` lo ignora — el reward interno lo calcula el motor).
 
 **Trackeo de objetos vistos:** `execute_action` añade nodos de los objetos percibidos a `semantic_graph` (solo nodos, no aristas de política) para que un objeto visto dos veces ya no sea "nuevo". No toca la lógica de `learn`.
@@ -79,7 +79,8 @@ run_tick(world_state) -> Optional[Outcome]:
 Añadir a `tests/test_cyclic_baby_agent.py` (runner: `/home/nano/Documentos/dev-env/bin/python -m unittest discover -s tests -p "test_cyclic_baby_agent.py"`):
 
 **`TestExecuteAction`:**
-- `eat` aplica hunger×0.5; `sleep` aplica fatigue×0.2.
+- `eat` produce un `Outcome` cuyo `next_state` refleja hunger×0.5 (estado simulado, sin mutar `self.energy`).
+- `sleep` produce un `Outcome` cuyo `next_state` refleja fatigue×0.2 (sin mutar el agente).
 - Acción desconocida → retorna `Outcome()` sin mutar energía.
 - `move_up` con mundo con objeto nuevo → `novelty > 0`.
 - `move_up` con mundo sin objetos → `novelty == 0.0`.

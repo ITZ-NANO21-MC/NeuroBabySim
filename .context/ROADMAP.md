@@ -55,6 +55,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 - [x] **Tarea 1.2 — El Motor Cíclico `0` y `1`** — `cognition/learning/cyclic_engine.py` (clase `CyclicEngine`: `total_energy`, `potential`, energía del agente), suite `tests/test_cyclic_engine.py`, integración en `main_v3.py`.
 - [x] **Tarea 1.3 — Ecuación de Activación `0+1`** — `compute_activation` (potencial × energía) en `agents/cyclic_baby_agent.py`.
 - [x] **Tarea 1.4 — Disipación y Aprendizaje `1-1`** — `dissipate` (reducir energía tras comer/dormir, actualizar potencial) en `agents/cyclic_baby_agent.py`.
+- [x] **Etapa Puente (ciclo vivo)** — `execute_action` + `run_tick` encienden el ciclo `0+1=1-1` en vivo (`agents/cyclic_baby_agent.py`), comprobado headless 1000 ticks vs línea base V3 (`test_scripts/test_cycle_headless.py`), suite cíclica 33/33.
 
 **Etapa 2 — Metaprogramación (mecanismo del ciclo)**
 - [ ] **Primitivas** — catálogo de acciones atómicas (`doc/primitivas.md`).
@@ -70,6 +71,7 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 - Scaffolding V4 creado. ✅
 - Motor Cíclico (Tarea 1.2) implementado, probado (7/7) e integrado en `main_v3.py`. ✅
 - Etapa 1 — Motor Cíclico de acciones completa: activación `0+1` (Tarea 1.3), disipación y aprendizaje `1-1` (Tarea 1.4) implementados y probados en verde (suite completa: 254 tests, 0 fallos). ✅
+- Etapa Puente (ciclo vivo) completada: ciclo `0+1=1-1` corriendo en vivo (`execute_action` + `run_tick`), headless 1000 ticks vs V3 (suite completa: 265 tests, 0 fallos). ✅
 
 ---
 

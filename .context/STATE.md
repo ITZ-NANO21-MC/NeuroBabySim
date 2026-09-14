@@ -4,8 +4,8 @@
 
 - **Fase activa:** Fase 5 — Cerebro Cíclico V4.
 - **Módulo activo:** Motor Cíclico (integración sistema reactivo `0` + deliberativo `1`).
-- **Última acción:** Commit `592138d` — `dissipate` cierra el ciclo `1-1` (disipar energía + aprender) con tests (cierre Tarea 1.4 ✅). Tarea 1.4: `4259c10` (`CyclicEngine.learn`, Bellman + grafo semántico), `f21b3b9` (dataclass `Outcome`); plan y diseño en `48091c8`, `5221eb8`. Tarea 1.3: `cf0c777`. Motor Cíclico (Tarea 1.2): `d9693b9`, `34d7d79`, `c2f8904`.
-- **Siguiente acción:** Etapa 2 — Metaprogramación (mecanismo del ciclo): primitivas (`doc/primitivas.md`) y motor de composición de secuencias. Etapa 1 (Motor Cíclico de acciones) cerrada ✅.
+- **Última acción:** Etapa Puente (ciclo vivo) completada en rama `feature/cycle-live`: `955552c` (type hints del headless) → `ff51441` (headless 1000 ticks vs V3) → `7c6c7dc` (`run_tick` orquesta el ciclo `0+1=1-1`) → `b51a322` (`execute_action` construye el Outcome). Base en `master` `c0065e4` (plan). Cierre Etapa 1 (Tarea 1.4): `592138d`.
+- **Siguiente acción:** Etapa 2 — Metaprogramación (mecanismo del ciclo): primitivas (`doc/primitivas.md`) y motor de composición de secuencias. Etapa 1 (Motor Cíclico de acciones) cerrada ✅; Etapa Puente (ciclo vivo) también completada ✅ — el ciclo `0+1=1-1` corre en vivo.
 - **Bloqueos:** Ninguno conocido en diseño. (Dependencias numpy/etc. no instaladas en el entorno actual, impiden ejecutar scripts headless. venv: `/home/nano/Documentos/dev-env`.)
 
 ## Plan Fase 5 — Cerebro Cíclico V4 (Mes 1)
@@ -40,9 +40,9 @@ Referencia: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
 
 ## Repositorio
 
-- **Rama:** `feature/tarea-1.4` (Tarea 1.4 finalizada; siguiente trabajo en ramas para Etapa 2 — Metaprogramación).
+- **Rama:** `feature/cycle-live` (Etapa Puente finalizada; siguiente trabajo en ramas para Etapa 2 — Metaprogramación).
 - **Remoto:** sin remoto configurado.
-- **Commits recientes:** `592138d` → `4259c10` → `f21b3b9` (Tarea 1.4) → `48091c8` → `5221eb8` (plan/diseño) → `37eac9e` (Tarea 1.3 mergeada en `master`).
+- **Commits recientes:** `955552c` → `ff51441` → `b5330a6` → `7c6c7dc` → `b51a322` (Etapa Puente, rama `feature/cycle-live`) → `c0065e4` (plan Etapa Puente, en `master`) → `9b636a0` → `ef75281` → `b706f88` → `bcbfbac` (cierre Tarea 1.4 en `master`).
 
 ## Pendiente / No trackeado
 

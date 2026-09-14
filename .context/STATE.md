@@ -6,7 +6,7 @@
 - **Módulo activo:** Motor Cíclico (integración sistema reactivo `0` + deliberativo `1`).
 - **Última acción:** Etapa Puente (ciclo vivo) completada en rama `feature/cycle-live`: `955552c` (type hints del headless) → `ff51441` (headless 1000 ticks vs V3) → `7c6c7dc` (`run_tick` orquesta el ciclo `0+1=1-1`) → `b51a322` (`execute_action` construye el Outcome). Base en `master` `c0065e4` (plan). Cierre Etapa 1 (Tarea 1.4): `592138d`.
 - **Siguiente acción:** Etapa 2 — Metaprogramación (mecanismo del ciclo): primitivas (`doc/primitivas.md`) y motor de composición de secuencias. Etapa 1 (Motor Cíclico de acciones) cerrada ✅; Etapa Puente (ciclo vivo) también completada ✅ — el ciclo `0+1=1-1` corre en vivo.
-- **Bloqueos:** Ninguno conocido en diseño. (Dependencias numpy/etc. no instaladas en el entorno actual, impiden ejecutar scripts headless. venv: `/home/nano/Documentos/dev-env`.)
+- **Bloqueos:** Ninguno conocido en diseño. El headless cíclico (`test_scripts/test_cycle_headless.py`) corre con éxito en el venv `/home/nano/Documentos/dev-env`; los scripts V3/experimentos que requieren numpy/pandas no están verificados en este entorno.
 
 ## Plan Fase 5 — Cerebro Cíclico V4 (Mes 1)
 

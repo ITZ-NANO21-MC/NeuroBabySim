@@ -8,27 +8,29 @@ escala [0,1], energía 87.5 ≈ 0.875, Q-table 65 estados.
 import sys
 import os
 from collections import Counter
+from typing import Dict, List
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from agents.cyclic_baby_agent import CyclicBabyAgent, AVAILABLE_ACTIONS
+from cognition.learning.outcome import Outcome
 
 MAX_TICKS = 1000
 APPLE_VISIBLE_EVERY = 10  # cada 10 ticks la manzana está cerca
 
 
-def build_world(tick):
+def build_world(tick: int) -> List[Dict[str, float]]:
     """Mundo mínimo periódico: manzana cerca cada K ticks, lejos el resto."""
     if tick % APPLE_VISIBLE_EVERY == 0:
         return [{"type": "apple", "distance": 2.0}]
     return [{"type": "apple", "distance": 50.0}]
 
 
-def energy_total(agent):
+def energy_total(agent) -> float:
     return sum(agent.energy.values())
 
 
-def main():
+def main() -> Dict[str, object]:
     agent = CyclicBabyAgent(name="Baby-V4-Cyclic")
     action_counter = Counter()
 
@@ -36,7 +38,7 @@ def main():
     print("NeuroBabySim V4 Cíclico - Verificación Headless (0+1=1-1)")
     print("=" * 70)
 
-    outcomes = []
+    outcomes: List[Outcome] = []
     for tick in range(MAX_TICKS):
         world = build_world(tick)
         outcome = agent.run_tick(world)

@@ -12,7 +12,7 @@ from typing import Dict, List
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agents.cyclic_baby_agent import CyclicBabyAgent, AVAILABLE_ACTIONS
+from agents.cyclic_baby_agent import CyclicBabyAgent
 from cognition.learning.outcome import Outcome
 
 MAX_TICKS = 1000

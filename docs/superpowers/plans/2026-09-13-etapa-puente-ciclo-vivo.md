@@ -328,7 +328,7 @@ cd /home/nano/Documentos/NeuroBabySim && git add agents/cyclic_baby_agent.py tes
 - Test: (script de ejecución, no unittest)
 
 **Interfaces:**
-- Consumes: `CyclicBabyAgent`, `AVAILABLE_ACTIONS` (Task 1), `run_tick` (Task 2), doc `doc/linea_base_v3.md`.
+- Consumes: `CyclicBabyAgent`, `AVAILABLE_ACTIONS` (Task 1), `run_tick` (Task 2), doc `docs/historial/linea-base-v3.md`.
 - Produces: script ejecutable que imprime métricas finales del agente cíclico tras 1000 ticks.
 
 - [ ] **Step 1: Escribir el script**
@@ -340,7 +340,7 @@ Create `test_scripts/test_cycle_headless.py`:
 # test_cycle_headless.py
 """Ejecuta CyclicBabyAgent en modo headless: 1000 ticks de ciclo 0+1=1-1.
 
-Compara contra la línea base V3 (doc/linea_base_v3.md): hambre 14.1 ≈ 0.141 en
+Compara contra la línea base V3 (docs/historial/linea-base-v3.md): hambre 14.1 ≈ 0.141 en
 escala [0,1], energía 87.5 ≈ 0.875, Q-table 65 estados.
 """
 import sys

@@ -97,7 +97,7 @@ Añadir a `tests/test_cyclic_baby_agent.py` (runner: `/home/nano/Documentos/dev-
 `test_scripts/test_cycle_headless.py`:
 - Crea un `CyclicBabyAgent`, simula **1000 ticks** con un mundo mínimo y periódico (manzana cercana visible cada K ticks; aire/objetos lejanos el resto).
 - Imprime métricas finales: hambre, fatiga, curiosidad, energía total, tamaño de Q-table, conteo de episodios, acciones más frecuentes.
-- Compara contra la línea base V3 (`doc/linea_base_v3.md`): hambre 14.1/100 ≈ 0.141, energía 87.5/100 ≈ 0.875, Q-table 65 estados — interpretadas en escala [0,1] del agente cíclico.
+- Compara contra la línea base V3 (`docs/historial/linea-base-v3.md`): hambre 14.1/100 ≈ 0.141, energía 87.5/100 ≈ 0.875, Q-table 65 estados — interpretadas en escala [0,1] del agente cíclico.
 - Se espera que el agente sobreviva los 1000 ticks (no se muere: no hay muerte en el agente cíclico aislado) y que la Q-table crezca con el aprendizaje.
 
 ## Criterios de éxito

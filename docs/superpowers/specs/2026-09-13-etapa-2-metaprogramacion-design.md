@@ -19,9 +19,9 @@ El principio unificador no cambia: **hay un solo agente** que usa la metaprogram
 - Headless comparativo: extensión de `test_scripts/test_cycle_headless.py` con sección de metaprogramación (secuencias compuestas/reutilizadas, plan_table final).
 
 **Fuera de alcance (explícito):**
-- Evolución por mutación/crossover de secuencias (sub-etapa futura del `doc/Sprint_agosto`, decisión del usuario).
-- Nuevas primitivas contextuales (`approach`, `flee`, `rest`) — se reutilizan las 6 acciones atómicas (`AVAILABLE_ACTIONS`). Las primitivas del `doc/primitivas.md` siguen siendo solo especificación.
-- El `doc/Sprint_agosto` como plan rector (referencia histórica; el ROADMAP manda). El alcance es el mínimo viable de 3 bullets del ROADMAP (primitivas, motor de composición, evaluación cíclica).
+- Evolución por mutación/crossover de secuencias (sub-etapa futura del `docs/historial/diseno-v4.md`, decisión del usuario).
+- Nuevas primitivas contextuales (`approach`, `flee`, `rest`) — se reutilizan las 6 acciones atómicas (`AVAILABLE_ACTIONS`). Las primitivas del `docs/historial/primitivas-v4.md` siguen siendo solo especificación.
+- El `docs/historial/diseno-v4.md` como plan rector (referencia histórica; el ROADMAP manda). El alcance es el mínimo viable de 3 bullets del ROADMAP (primitivas, motor de composición, evaluación cíclica).
 - Integración con `main_v3.py` / población V3 (queda para la Etapa 3: integración y validación).
 - Modificación del `cyclic_engine.py` o de `execute_action`, `perceive`, `compute_activation`, `select_action` (se mantienen intactos y en verde).
 

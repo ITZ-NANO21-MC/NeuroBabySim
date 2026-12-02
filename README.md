@@ -4,8 +4,8 @@
 [![Framework](https://img.shields.io/badge/cognitive--simulation-biologically--inspired-purple.svg)]()
 [![Graphics](https://img.shields.io/badge/graphics-pygame-orange.svg)](https://www.pygame.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
-[![Status](https://img.shields.io/badge/phase-4%20complete-brightgreen.svg)]()
-[![Tests](https://img.shields.io/badge/tests-7%20suites-blue.svg)]()
+[![Status](https://img.shields.io/badge/phase-5%20in%20progress-orange.svg)]()
+[![Tests](https://img.shields.io/badge/tests-12%20suites-blue.svg)]()
 
 > **NeuroBabySim** — Plataforma de simulación cognitiva multi-agente biológicamente inspirada. Un bebé virtual aprende, siente, recuerda y se desarrolla en un mundo 2D interactivo con cuidadores, pares y sistemas metacognitivos.
 
@@ -176,7 +176,7 @@ python3 test_scripts/run_report.py logs/experimentos/resultado.json html
 ### Tests
 
 ```bash
-# Suite completa (7 archivos)
+# Suite completa (12 archivos)
 python3 -m unittest discover tests -v
 
 # Suites individuales
@@ -187,6 +187,11 @@ python3 -m unittest tests/test_social_systems.py -v
 python3 -m unittest tests/test_emotional_systems.py -v
 python3 -m unittest tests/test_survival_learning.py -v
 python3 -m unittest tests/test_integration_f3.py -v
+python3 -m unittest tests/test_cyclic_engine.py -v
+python3 -m unittest tests/test_cyclic_baby_agent.py -v
+python3 -m unittest tests/test_persistence_integration.py -v
+python3 -m unittest tests/test_data_manager.py -v
+python3 -m unittest tests/test_headless.py -v
 
 # Scripts ad-hoc
 python3 test_scripts/test_hunger.py
@@ -215,8 +220,8 @@ NeuroBabySim/
 │   └── motor/         # Pathfinding (A*)
 ├── ui/                # SimulationView (Pygame), MemoryViewer, Dashboard (Flask)
 ├── experiments/       # ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
-├── test_scripts/      # 21 scripts headless y ad-hoc
-├── tests/             # 7 suites unittest
+├── test_scripts/      # 23 scripts headless y ad-hoc
+├── tests/             # 12 suites unittest
 ├── docs/historial/    # Resúmenes históricos curados (la ruta única está en .context/ROADMAP.md)
 ├── logs/              # Logs JSON de simulación
 └── saves/             # Estados de cerebro persistidos

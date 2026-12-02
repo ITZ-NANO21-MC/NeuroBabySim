@@ -1,6 +1,6 @@
 # AGENTS.md — NeuroBabySim Development Guide
 
-Cognitive simulation of a baby agent with biologically-inspired systems (Phase 4: complete). Python + Pygame.
+Cognitive simulation of a baby agent with biologically-inspired systems (Phase 5: in progress — Cerebro Cíclico V4). Python + Pygame.
 
 ## Commands
 
@@ -19,6 +19,11 @@ python3 -m unittest tests/test_social_systems.py -v
 python3 -m unittest tests/test_emotional_systems.py -v
 python3 -m unittest tests/test_survival_learning.py -v
 python3 -m unittest tests/test_integration_f3.py -v
+python3 -m unittest tests/test_cyclic_engine.py -v
+python3 -m unittest tests/test_cyclic_baby_agent.py -v
+python3 -m unittest tests/test_persistence_integration.py -v
+python3 -m unittest tests/test_data_manager.py -v
+python3 -m unittest tests/test_headless.py -v
 ./run_tests.sh                     # runs only test_cognitive_systems.py
 
 # Headless experiments (no Pygame)
@@ -62,8 +67,8 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 │   └── motor/        → Pathfinding
 ├── ui/           → SimulationView (Pygame), MemoryViewer, Dashboard (Flask web)
 ├── experiments/  → ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
-├── test_scripts/ → Headless runners and ad-hoc tests (21 scripts)
-└── tests/        → unittest suites (7 files)
+├── test_scripts/ → Headless runners and ad-hoc tests (23 scripts)
+└── tests/        → unittest suites (12 files)
 ```
 
 ## Code Style
@@ -74,7 +79,7 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 - **Naming**: Classes `PascalCase`, methods `snake_case`, constants `UPPER_SNAKE_CASE`
 - **Types**: New code includes type hints (`typing.Dict, List, etc.`); older code untyped
 - **Error handling**: `ValueError` for validation, guard clauses returning `None`/`False` preferred, no logging module — use `print()`
-- **No linter/formatter config** (no ruff, flake8, black, pyproject.toml)
+- **Linter**: `pyproject.toml` configura ruff (`E4`, `E7`, `E9`, `F`; línea 100); sin formateador automático
 
 ## Testing Conventions
 
@@ -88,7 +93,7 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 
 - **Entry point**: `main_v3.py` (Phase 3+4). `main_v2.py` is in `legacys/`. `__main__.py` is empty.
 - **Web dashboard** starts automatically on `main_v3.py` run (Flask, in `ui/dashboard/`). Browser auto-opens.
-- **Population config**: Default 1 baby + 1 caregiver + 1 peer + 1 stranger (`main_v3.py:451`).
+- **Population config**: Default 1 baby + 1 caregiver + 1 peer + 0 strangers (`main_v3.py:80`).
 - **Logging**: JSON logs saved to `logs/` dir. Brain state persisted via `baby.save_state()` / `load_state()`.
 - **Legacy code**: `legacys/` and `agents/legacy/` — do not modify.
 - **Roadmap (única fuente de la verdad)**: `.context/ROADMAP.md` tracks progress. Curated historical summaries live under `docs/historial/` (former `doc/`) — use them only when the roadmap cites them. Phase 5 is in progress.

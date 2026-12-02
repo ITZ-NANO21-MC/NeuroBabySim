@@ -131,7 +131,7 @@ La Etapa 1 (motor cíclico de acciones) y la Etapa Puente (ciclo vivo) están co
 
 ```bash
 # Requisito: Python 3.10/3.11 (en 3.12 el pin de numpy 1.24 no compila)
-git clone https://github.com/tu_usuario/NeuroBabySim.git
+git clone https://github.com/ITZ-NANO21-MC/NeuroBabySim.git
 cd NeuroBabySim
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate

@@ -1,6 +1,7 @@
 # agents/caregiver_agent.py
 """CaregiverAgent: Agente experto que ensena y protege al bebe."""
 
+import os
 import random
 import numpy as np
 from typing import Dict, List, Tuple, Optional
@@ -141,7 +142,9 @@ class CaregiverAgent(BaseAgent):
         self.production_system = ProductionSystem(self.grammar_engine)
         
         # Conector a Gemini API para lenguaje natural
-        self.gemini_connector = GeminiCaregiverConnector(api_key="REDACTED")
+        self.gemini_connector = GeminiCaregiverConnector(
+            api_key=os.environ.get("GEMINI_API_KEY", "")
+        )
 
     def set_wizard_command(self, command: str):
         """Recibe un comando desde el teclado (Modo Wizard of Oz)"""

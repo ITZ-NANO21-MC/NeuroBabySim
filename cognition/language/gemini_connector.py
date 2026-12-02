@@ -17,6 +17,11 @@ class GeminiCaregiverConnector:
 
     def request_speech_async(self, context_str: str, callback):
         """Hace la petición a Gemini en un hilo separado para no bloquear la simulación."""
+        if not self.api_key:
+            # Sin credenciales configuradas: respuesta por defecto, sin peticiones a la API.
+            callback("Toma, bebe")
+            return
+
         current_time = time.time()
         # Prevenir el error 429 Too Many Requests (Rate limit)
         if current_time - self.last_request_time < self.cooldown_seconds:

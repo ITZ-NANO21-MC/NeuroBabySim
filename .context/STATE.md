@@ -5,12 +5,12 @@
 - **Fase activa:** Fase 5 — Cerebro Cíclico V4.
 - **Módulo activo:** Motor Cíclico (integración sistema reactivo `0` + deliberativo `1`).
 - **Última acción:** Etapa Puente (ciclo vivo) completada en rama `feature/cycle-live`: `955552c` (type hints del headless) → `ff51441` (headless 1000 ticks vs V3) → `7c6c7dc` (`run_tick` orquesta el ciclo `0+1=1-1`) → `b51a322` (`execute_action` construye el Outcome). Base en `master` `c0065e4` (plan). Cierre Etapa 1 (Tarea 1.4): `592138d`.
-- **Siguiente acción:** Etapa 2 — Metaprogramación (mecanismo del ciclo): primitivas (`doc/primitivas.md`) y motor de composición de secuencias. Etapa 1 (Motor Cíclico de acciones) cerrada ✅; Etapa Puente (ciclo vivo) también completada ✅ — el ciclo `0+1=1-1` corre en vivo.
+- **Siguiente acción:** Etapa 2 — Metaprogramación (mecanismo del ciclo): primitivas (`docs/historial/primitivas-v4.md`) y motor de composición de secuencias. Etapa 1 (Motor Cíclico de acciones) cerrada ✅; Etapa Puente (ciclo vivo) también completada ✅ — el ciclo `0+1=1-1` corre en vivo.
 - **Bloqueos:** Ninguno conocido en diseño. El headless cíclico (`test_scripts/test_cycle_headless.py`) corre con éxito en el venv `/home/nano/Documentos/dev-env`; los scripts V3/experimentos que requieren numpy/pandas no están verificados en este entorno.
 
 ## Plan Fase 5 — Cerebro Cíclico V4 (Mes 1)
 
-Referencia: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
+Referencia: `docs/historial/diseno-v4.md`
 
 | # | Tarea | Descripción | Estado |
 | :-- | :--- | :--- | :--- |
@@ -36,15 +36,18 @@ Referencia: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
 | Q-Table promedio | 65 estados |
 | Acciones más frecuentes | eat, rest, navigate_to_food |
 
-*(Fuente: `doc/linea_base_v3.md`)*
+*(Fuente: `docs/historial/linea-base-v3.md`)*
 
 ## Repositorio
 
-- **Rama:** `feature/cycle-live` (Etapa Puente finalizada; siguiente trabajo en ramas para Etapa 2 — Metaprogramación).
+- **Rama activa:** `feature/metaprogramming` (Etapa Puente finalizada; siguiente trabajo: Etapa 2 — Metaprogramación).
 - **Remoto:** sin remoto configurado.
-- **Commits recientes:** `955552c` → `ff51441` → `b5330a6` → `7c6c7dc` → `b51a322` (Etapa Puente, rama `feature/cycle-live`) → `c0065e4` (plan Etapa Puente, en `master`) → `9b636a0` → `ef75281` → `b706f88` → `bcbfbac` (cierre Tarea 1.4 en `master`).
+- **Historial:** reescrito para purgar una clave de Gemini que había quedado expuesta. Los hashes de commits anteriores a esa limpieza ya no son válidos; las referencias de este documento son históricas.
+- **Limpieza del repo:** secretos movidos a la variable de entorno `GEMINI_API_KEY`; artefactos y archivos de agentes fuera del índice (siguen en disco); `doc/` consolidado en `docs/historial/` y eliminado.
 
 ## Pendiente / No trackeado
 
-- `doc/Sprints_marzo/` y `doc/Sprints_abril/` (historia antigua, sin trackear por decisión del usuario).
+- Contenido de `doc/` consolidado en `docs/historial/` y eliminado del repositorio (historia antigua, resumida por decisión del usuario).
 - `saves/` (artefactos de persistencia) y `.coverage` — ignorados.
+
+**Tareas**: Ver `.tasks/TASKS.md` para el detalle de tareas IA/Humano.

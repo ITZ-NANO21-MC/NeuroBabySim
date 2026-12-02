@@ -20,7 +20,7 @@ La hipótesis central del proyecto actual (Fase 5 / V4) es el **Cerebro Cíclico
 | PyYAML | 6.0 |
 | python-igraph | 0.10.8 |
 | Flask | (web dashboard, `ui/dashboard/`) |
-| Gemini API | (producción de lenguaje en CaregiverAgent) |
+| Gemini API | (producción de lenguaje en CaregiverAgent, vía `GEMINI_API_KEY`) |
 
 ## Estructura de Carpetas
 
@@ -46,7 +46,7 @@ NeuroBabySim/
 ├── runners/            → HeadlessSimulator, ParallelSimulationRunner (universos independientes)
 ├── test_scripts/       → Runners headless y experimentos ad-hoc
 ├── tests/              → Suites unittest (10 archivos)
-├── doc/                → Documentación, sprints, planes V4
+├── docs/historial/     → Resúmenes curados de documentación histórica (ex doc/)
 ├── legacys/            → Código legado (no modificar)
 └── AGENTS.md           → Convenciones y comandos del proyecto
 ```
@@ -77,3 +77,7 @@ NeuroBabySim/
 - Fase 1–4: **completadas** (línea base V3 registrada).
 - Fase 5: **en curso** — implementación del Cerebro Cíclico V4.
 - Release candidate v1.0 documentado; siguiente fase dirigida a integración de arquitectura V4.
+
+## Documentación Histórica
+
+El detalle de las fases 1-4 y los planes originales se resume en `docs/historial/` (índice en `docs/historial/README.md`). Estos resúmenes son referencia histórica; `.context/ROADMAP.md` sigue siendo la única fuente de la verdad.

@@ -1,7 +1,7 @@
 # ROADMAP.md — NeuroBabySim
 
 > **Fuente Única de la Verdad de la ruta del proyecto.**
-> Los archivos `.md` bajo `doc/` se conservan en el repositorio como **referencias históricas y locales** (detalle, análisis, planes de origen), pero **no definen la ruta del proyecto**. Ante cualquier discrepancia, manda este documento.
+> Los resúmenes bajo `docs/historial/` se conservan como **referencias históricas** (detalle, análisis y planes de origen del antiguo `doc/`), pero **no definen la ruta del proyecto**. Ante cualquier discrepancia, manda este documento.
 
 ---
 
@@ -58,13 +58,13 @@ La metaprogramación es el **cómo** (el mecanismo que permite que el agente gen
 - [x] **Etapa Puente (ciclo vivo)** — `execute_action` + `run_tick` encienden el ciclo `0+1=1-1` en vivo (`agents/cyclic_baby_agent.py`), comprobado headless 1000 ticks vs línea base V3 (`test_scripts/test_cycle_headless.py`), suite cíclica 33/33.
 
 **Etapa 2 — Metaprogramación (mecanismo del ciclo)**
-- [ ] **Primitivas** — catálogo de acciones atómicas (`doc/primitivas.md`).
+- [ ] **Primitivas** — catálogo de acciones atómicas (`docs/historial/primitivas-v4.md`).
 - [ ] **Motor de composición de secuencias** — generar secuencias candidatas encadenando primitivas.
 - [ ] **Evaluación cíclica de secuencias** — el ciclo puntúa, conserva y descarta secuencias.
 
 **Etapa 3 — Integración y validación experimental**
 - [ ] **Integración** — acción y secuencia bajo el mismo `CyclicBabyAgent`.
-- [ ] **Validación** — autonomía (supervivencia sin reset), emergencia de comportamientos no programados, y arena comparativa V3 vs V4 (línea base en `doc/linea_base_v3.md`).
+- [ ] **Validación** — autonomía (supervivencia sin reset), emergencia de comportamientos no programados, y arena comparativa V3 vs V4 (línea base en `docs/historial/linea-base-v3.md`).
 
 ### Dependencias
 - Línea base V3 registrada (referencia de comparación). ✅
@@ -143,11 +143,8 @@ Acompañantes:
 
 | Archivo | Contenido |
 | :--- | :--- |
-| `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md` | Detalle de tareas de la Etapa 1 (Mes 1). |
-| `doc/Sprint_agosto/NeuroBaby_V4_con_Metaprogramación.md` | Detalle de la Etapa 2 (metaprogramación como mecanismo del ciclo). |
-| `doc/Sprint_junio/ROADMAP_PHASE4.md` | Sprints 7–13 de la Fase 4 (cerrada). |
-| `doc/Sprint_junio/PLAN_DE_IMPLEMENTACION_10H_MES.md` | Cierre F4 + planificación mensual histórica. |
-| `doc/Sprint_junio/PLAN_PULIR_ANALIZAR_COMUNICAR.md` | Robustez/logging históricos. |
-| `doc/Sprint_junio/ANALISIS_CICLO_01.md` | Diseño experimental del ciclo `0+1=1-1`. |
-| `doc/primitivas.md` | Catálogo de primitivas físicas (insumo de la Etapa 2). |
-| `doc/linea_base_v3.md` | Línea base de comparación V3. |
+| `docs/historial/diseno-v4.md` | Cerebro Cíclico V4, metaprogramación y plan de tareas (antes `doc/Sprint_junio` y `doc/Sprint_agosto`). |
+| `docs/historial/fases-1-4.md` | Hitos, resultados y sprints de las fases 1-4 (antes `doc/Sprints_marzo`, `Sprints_abril` y `Sprint_junio`). |
+| `docs/historial/linea-base-v3.md` | Línea base de comparación V3. |
+| `docs/historial/primitivas-v4.md` | Catálogo de primitivas físicas (insumo de la Etapa 2). |
+| `docs/historial/README.md` | Índice y procedencia de la documentación histórica curada. |

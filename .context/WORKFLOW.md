@@ -52,7 +52,7 @@ El proyecto **NeuroBabySim** ya está inicializado y adoptado bajo SDD (`/adopt`
    /plan-phase --phase 5
    ```
 
-3. **Revisar el plan de la fase**: `doc/Sprint_junio/PLAN_IMPLEMENTACION_V4_CICLICO.md`
+3. **Revisar el plan de la fase**: `docs/historial/diseno-v4.md`
 
 ---
 
@@ -104,7 +104,7 @@ El proyecto **NeuroBabySim** ya está inicializado y adoptado bajo SDD (`/adopt`
 ## 📄 FASE 3: DOCUMENTACIÓN Y OBSERVABILIDAD
 
 1. **Documentación del proyecto**:
-   - `AGENTS.md`, `README.md`, `doc/` (sprints, planes).
+   - `AGENTS.md`, `README.md`, `docs/historial/` (resúmenes de sprints y planes).
    - Actualizar `.context/ROADMAP.md` y `.context/STATE.md` tras cada hito.
 
 2. **Observabilidad / Experimentos**:

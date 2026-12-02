@@ -1,0 +1,31 @@
+# pyproject.toml — NeuroBabySim
+#
+# Configuración de linter (ruff) y herramientas de soporte.
+# No define [build-system] ni [project]: el proyecto no se instala como paquete,
+# se ejecuta directamente desde la raíz (entrypoint: main_v3.py).
+
+[tool.ruff]
+# Longitud máxima de línea (tolerante con el código existente).
+line-length = 100
+target-version = "py310"
+# El código legado no se modifica (ver .context/PATTERNS.md).
+extend-exclude = [
+    "legacys",
+    "agents/legacy",
+    ".venv",
+    "venv",
+]
+
+[tool.ruff.lint]
+# Reglas base de ruff (errores reales), sin opinionated extras.
+# D (docstrings) e I (import sorting) quedan fuera a propósito: el código
+# existente usa docstrings en español con formato propio.
+select = ["E4", "E7", "E9", "F"]
+# E741: nombres ambiguos (l, I, O) — tolerado en el código existente.
+ignore = ["E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# Los tests usan sys.path.insert y asserts largos: se relajan longitud de línea
+# y E402 (el import posterior al sys.path.insert es la convención del proyecto).
+"tests/*" = ["E501", "E402"]
+"test_scripts/*" = ["E501", "E402"]

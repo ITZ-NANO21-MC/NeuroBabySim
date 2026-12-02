@@ -55,11 +55,13 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 ├── core/         → Config, Constants (ObjectType, ActionType, AgentState enums)
 ├── world/        → World (spatial hashing, day/night), GameObject factory
 ├── agents/       → BabyAgentV2, BabyAgentV3, CaregiverAgent, PeerAgent, StrangerAgent
+│                  CyclicBabyAgent (V4, Fase 5) — cerebro cíclico 0+1=1-1
 │                  PopulationManager handles multi-agent lifecycle
 ├── cognition/    → All cognitive systems
 │   ├── memory/       → Episodic, Semantic, Working
 │   ├── perception/   → Vision (FOV), Interoception (hunger, energy, fatigue)
-│   ├── learning/     → Q-learning (tabular, ε-greedy, experience replay), Curiosity
+│   ├── learning/     → Q-learning (tabular, ε-greedy, experience replay), Curiosity,
+│   │                  CyclicEngine + Outcome (V4, Fase 5)
 │   ├── drives/       → Internal drive regulation (empty)
 │   ├── social/       → SocialSensor, ImitationLearner, EmotionalEngine,
 │   │                  DevelopmentalStages, CommunicationSystem
@@ -70,6 +72,8 @@ main_v3.py        → NeuroBabySimulatorV3 (multi-agent, Phase 3+4)
 ├── ui/           → SimulationView (Pygame), MemoryViewer, Dashboard (Flask web)
 ├── experiments/  → ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
 ├── test_scripts/ → Headless runners and ad-hoc tests (23 scripts)
+├── .context/     → ROADMAP (única fuente de la verdad), STATE, PATTERNS, WORKFLOW
+├── docs/historial/ → Curated historical summaries (ex doc/)
 └── tests/        → unittest suites (12 files)
 ```
 

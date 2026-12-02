@@ -15,6 +15,7 @@
 
 - [Arquitectura](#-mapa-de-arquitectura)
 - [Características](#-características-principales)
+- [Cerebro Cíclico V4](#5-cerebro-cíclico-v4-fase-5)
 - [Instalación](#-instalación)
 - [Uso](#-guía-de-uso)
 - [Experimentos Científicos](#-framework-de-experimentos-científicos)
@@ -66,6 +67,8 @@ Theory of Mind: BeliefAttribution, DesireAttribution, KnowledgeTracker
 Lenguaje: Vocabulary, GrammarEngine, ProductionSystem + Gemini API
 ```
 
+**Fase 5 (en curso):** `agents/cyclic_baby_agent.py` y `cognition/learning/cyclic_engine.py` integran el cerebro cíclico `0+1=1-1` sobre el mismo agente. Ver la sección [Cerebro Cíclico V4](#5-cerebro-cíclico-v4-fase-5).
+
 ---
 
 ## 🚀 Características Principales
@@ -108,6 +111,19 @@ Lenguaje: Vocabulary, GrammarEngine, ProductionSystem + Gemini API
 | `run_ab_test.py` | Comparación A/B side-by-side con misma semilla |
 | `run_report.py` | Genera reportes HTML/Markdown desde JSON de resultados |
 | `DataCollector` | Recolección en tiempo real de 11+ variables |
+
+### 5. Cerebro Cíclico V4 (Fase 5)
+
+> **En curso.** `.context/ROADMAP.md` y `.context/STATE.md` definen el estado real; los planes originales están resumidos en `docs/historial/diseno-v4.md`.
+
+| Componente | Descripción |
+|------------|-------------|
+| `CyclicBabyAgent` | Agente del ciclo `0+1=1-1`: integra potencial y energía en una sola decisión. |
+| `CyclicEngine` | Potencial (Q-table + grafo semántico) × energía (hambre, fatiga, curiosidad, error). |
+| `Outcome` | Contrato de resultado de la acción para la disipación y el aprendizaje. |
+| `test_cycle_headless.py` | Benchmark 1000 ticks comparando el agente cíclico contra la línea base V3. |
+
+La Etapa 1 (motor cíclico de acciones) y la Etapa Puente (ciclo vivo) están completadas; la Etapa 2 (metaprogramación como mecanismo del ciclo) está en curso. El catálogo de primitivas físicas está en `docs/historial/primitivas-v4.md`.
 
 ---
 
@@ -214,11 +230,13 @@ NeuroBabySim/
 ├── core/              # Config, constantes, enums (ObjectType, ActionType, AgentState)
 ├── world/             # Mundo 2D, spatial hashing, ciclo día/noche, fábrica de objetos
 ├── agents/            # BabyAgentV2, BabyAgentV3, CaregiverAgent, PeerAgent, StrangerAgent
+│                      # CyclicBabyAgent: cerebro cíclico V4 (Fase 5)
 │                      # PopulationManager: ciclo de vida multi-agente
 ├── cognition/         # Sistemas cognitivos completos
 │   ├── memory/        # Episódica, Semántica (NetworkX), De Trabajo (7±2)
 │   ├── perception/    # Visión (FOV 150px, 8 sectores), Interocepción
 │   ├── learning/      # Q-Learning tabular, Curiosidad, Experience Replay
+│   │                  # CyclicEngine + Outcome (V4, Fase 5)
 │   ├── social/        # SocialSensor, ImitationLearner, EmotionalEngine,
 │   │                  # DevelopmentalStages, CommunicationSystem
 │   ├── metacognition/ # ConfidenceEstimator, ErrorMonitor, StrategySelector, SelfModel
@@ -229,6 +247,7 @@ NeuroBabySim/
 ├── experiments/       # ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
 ├── test_scripts/      # 23 scripts headless y ad-hoc
 ├── tests/             # 12 suites unittest
+├── .context/          # ROADMAP (única fuente de la verdad), STATE, PATTERNS, WORKFLOW
 ├── docs/historial/    # Resúmenes históricos curados (la ruta única está en .context/ROADMAP.md)
 ├── logs/              # Logs JSON de simulación
 └── saves/             # Estados de cerebro persistidos

@@ -9,8 +9,6 @@
 
 > **NeuroBabySim** — Plataforma de simulación cognitiva multi-agente biológicamente inspirada. Un bebé virtual aprende, siente, recuerda y se desarrolla en un mundo 2D interactivo con cuidadores, pares y sistemas metacognitivos.
 
-![Placeholder: Captura de pantalla de la simulación](doc/screenshot_placeholder.png)
-
 ---
 
 ## 📋 Tabla de Contenidos
@@ -120,6 +118,9 @@ Lenguaje: Vocabulary, GrammarEngine, ProductionSystem + Gemini API
 git clone https://github.com/tu_usuario/NeuroBabySim.git
 cd NeuroBabySim
 pip install -r requirements.txt
+
+# Opcional: lenguaje natural en CaregiverAgent (sin clave usa respuestas por defecto)
+export GEMINI_API_KEY="tu_clave_de_google_ai_studio"
 ```
 
 ### Dependencias
@@ -216,7 +217,7 @@ NeuroBabySim/
 ├── experiments/       # ExperimentDesigner, DataCollector, ABTestRunner, ReportGenerator
 ├── test_scripts/      # 21 scripts headless y ad-hoc
 ├── tests/             # 7 suites unittest
-├── doc/               # Referencias históricas (la ruta única está en .context/ROADMAP.md)
+├── docs/historial/    # Resúmenes históricos curados (la ruta única está en .context/ROADMAP.md)
 ├── logs/              # Logs JSON de simulación
 └── saves/             # Estados de cerebro persistidos
 ```
@@ -231,7 +232,7 @@ NeuroBabySim/
 - **Errores**: `ValueError` para validación, cláusulas de guardia, `print()` para logging
 - **Tests**: `unittest` (stdlib), sin pytest. Cada test crea sus propios objetos
 - **Legacy**: `legacys/` y `agents/legacy/` — no modificar
-- **Ruta de desarrollo**: `.context/ROADMAP.md` es la **única fuente de la verdad**. Los `.md` en `doc/` son referencias históricas/locales: consúltalos solo si el roadmap los cita.
+- **Ruta de desarrollo**: `.context/ROADMAP.md` es la **única fuente de la verdad**. Los resúmenes en `docs/historial/` son referencias históricas: consúltalos solo si el roadmap los cita.
 
 ---
 

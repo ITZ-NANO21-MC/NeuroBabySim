@@ -32,3 +32,17 @@ Thumbs.db
 # Documentation and temporary exports to ignore
 QWEN.md
 qwen-code-export-*.md
+
+# Agent/AI working files (se mantienen en disco, pero no se versionan)
+.superpowers/
+.tasks/
+.prompts/
+
+# Local helper scripts with machine-specific paths
+utils/export_chat.py
+utils/debug_extract.py
+
+# Environment / secrets (nunca versionar credenciales)
+.env
+*.env
+.mypy_cache/

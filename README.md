@@ -114,14 +114,18 @@ Lenguaje: Vocabulary, GrammarEngine, ProductionSystem + Gemini API
 ## 🛠️ Instalación
 
 ```bash
-# Requisito: Python 3.10+
+# Requisito: Python 3.10/3.11 (en 3.12 el pin de numpy 1.24 no compila)
 git clone https://github.com/tu_usuario/NeuroBabySim.git
 cd NeuroBabySim
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 # Opcional: lenguaje natural en CaregiverAgent (sin clave usa respuestas por defecto)
 export GEMINI_API_KEY="tu_clave_de_google_ai_studio"
 ```
+
+> Todas las ejecuciones de abajo asumen el **venv activado** (`source .venv/bin/activate`). El `python3` del sistema puede no tener las dependencias instaladas.
 
 ### Dependencias
 
@@ -143,7 +147,7 @@ python-igraph==0.10.8# Visualización de grafos
 ### Simulación Interactiva
 
 ```bash
-python3 main_v3.py
+python main_v3.py
 ```
 
 El **Dashboard Web** se inicia automáticamente en el navegador (Flask).
@@ -164,39 +168,41 @@ El **Dashboard Web** se inicia automáticamente en el navegador (Flask).
 
 ```bash
 # Experimento individual (auto-genera YAML si no se pasa archivo)
-python3 test_scripts/run_experiment.py
+python test_scripts/run_experiment.py
 
 # Comparación A/B (demo: alta exploración ε=0.7 vs baja ε=0.1)
-python3 test_scripts/run_ab_test.py
+python test_scripts/run_ab_test.py
 
 # Generar reporte desde resultados
-python3 test_scripts/run_report.py logs/experimentos/resultado.json html
+python test_scripts/run_report.py logs/experimentos/resultado.json html
 ```
 
 ### Tests
 
 ```bash
 # Suite completa (12 archivos)
-python3 -m unittest discover tests -v
+python -m unittest discover tests -v
 
 # Suites individuales
-python3 -m unittest tests/test_cognitive_systems.py -v
-python3 -m unittest tests/test_metacognition.py -v
-python3 -m unittest tests/test_theory_of_mind.py -v
-python3 -m unittest tests/test_social_systems.py -v
-python3 -m unittest tests/test_emotional_systems.py -v
-python3 -m unittest tests/test_survival_learning.py -v
-python3 -m unittest tests/test_integration_f3.py -v
-python3 -m unittest tests/test_cyclic_engine.py -v
-python3 -m unittest tests/test_cyclic_baby_agent.py -v
-python3 -m unittest tests/test_persistence_integration.py -v
-python3 -m unittest tests/test_data_manager.py -v
-python3 -m unittest tests/test_headless.py -v
+python -m unittest tests/test_cognitive_systems.py -v
+python -m unittest tests/test_metacognition.py -v
+python -m unittest tests/test_theory_of_mind.py -v
+python -m unittest tests/test_social_systems.py -v
+python -m unittest tests/test_emotional_systems.py -v
+python -m unittest tests/test_survival_learning.py -v
+python -m unittest tests/test_integration_f3.py -v
+python -m unittest tests/test_cyclic_engine.py -v
+python -m unittest tests/test_cyclic_baby_agent.py -v
+python -m unittest tests/test_persistence_integration.py -v
+python -m unittest tests/test_data_manager.py -v
+python -m unittest tests/test_headless.py -v
 
 # Scripts ad-hoc
-python3 test_scripts/test_hunger.py
-python3 test_scripts/test_v3_headless.py
+python test_scripts/test_hunger.py
+python test_scripts/test_v3_headless.py
 ```
+
+> **Nota:** si el descubrimiento importa un paquete `tests` ajeno al repo (`ModuleNotFoundError: flask.ext`), usa `PYTHONPATH=. python -m unittest discover -s tests -v` para priorizar el paquete local.
 
 ---
 

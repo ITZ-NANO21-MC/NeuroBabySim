@@ -5,33 +5,35 @@ Cognitive simulation of a baby agent with biologically-inspired systems (Phase 5
 ## Commands
 
 ```bash
-# Setup
+# Setup (usa siempre el venv: el python3 del sistema no tiene las dependencias)
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 
 # Run simulation (current entrypoint)
-python3 main_v3.py                 # or ./run_sim.sh
+python main_v3.py                  # or ./run_sim.sh
 
-# Tests (use python3, not python — no symlink)
-python3 -m unittest tests/test_cognitive_systems.py -v
-python3 -m unittest tests/test_metacognition.py -v
-python3 -m unittest tests/test_theory_of_mind.py -v
-python3 -m unittest tests/test_social_systems.py -v
-python3 -m unittest tests/test_emotional_systems.py -v
-python3 -m unittest tests/test_survival_learning.py -v
-python3 -m unittest tests/test_integration_f3.py -v
-python3 -m unittest tests/test_cyclic_engine.py -v
-python3 -m unittest tests/test_cyclic_baby_agent.py -v
-python3 -m unittest tests/test_persistence_integration.py -v
-python3 -m unittest tests/test_data_manager.py -v
-python3 -m unittest tests/test_headless.py -v
+# Tests (intérprete del venv; usa PYTHONPATH=. si 'tests' colisiona con site-packages)
+python -m unittest tests/test_cognitive_systems.py -v
+python -m unittest tests/test_metacognition.py -v
+python -m unittest tests/test_theory_of_mind.py -v
+python -m unittest tests/test_social_systems.py -v
+python -m unittest tests/test_emotional_systems.py -v
+python -m unittest tests/test_survival_learning.py -v
+python -m unittest tests/test_integration_f3.py -v
+python -m unittest tests/test_cyclic_engine.py -v
+python -m unittest tests/test_cyclic_baby_agent.py -v
+python -m unittest tests/test_persistence_integration.py -v
+python -m unittest tests/test_data_manager.py -v
+python -m unittest tests/test_headless.py -v
 ./run_tests.sh                     # runs only test_cognitive_systems.py
 
 # Headless experiments (no Pygame)
-python3 test_scripts/run_experiment.py    # auto-generates YAML config
-python3 test_scripts/run_ab_test.py       # demo: high vs low exploration
-python3 test_scripts/run_report.py logs/experiments/result.json html
-python3 test_scripts/test_hunger.py       # ad-hoc survival test
-python3 test_scripts/test_v3_headless.py  # V3 headless benchmark (2000 ticks)
+python test_scripts/run_experiment.py    # auto-generates YAML config
+python test_scripts/run_ab_test.py       # demo: high vs low exploration
+python test_scripts/run_report.py logs/experiments/result.json html
+python test_scripts/test_hunger.py       # ad-hoc survival test
+python test_scripts/test_v3_headless.py  # V3 headless benchmark (2000 ticks)
 ```
 
 ## Controls

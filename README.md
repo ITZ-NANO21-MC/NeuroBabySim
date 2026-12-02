@@ -138,6 +138,7 @@ pandas==2.0.0        # Análisis de datos
 matplotlib==3.7.0    # Visualización
 pyyaml==6.0          # Configuración experimental
 python-igraph==0.10.8# Visualización de grafos
+requests>=2.31.0      # Llamadas a la API de Gemini (CaregiverAgent)
 ```
 
 ---
